@@ -1,0 +1,3018 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projection Lune 3D — TI DLPDLCR2000EVM</title>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1117; color: #e6edf3;
+               font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  button, select, input { background: #21262d; color: #e6edf3; border: 1px solid #30363d;
+                          border-radius: 6px; padding: .30rem .50rem; font: inherit; }
+  button { cursor: pointer; }
+  button:hover { background: #30363d; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: #1f6feb; border-color: #388bfd; color: #fff; }
+  button.primary:hover { background: #388bfd; }
+  button.danger { background: #8b2020; border-color: #c93c37; color: #fff; }
+  button.danger:hover { background: #b32d2d; }
+  #toolbar { display: flex; flex: 0 0 auto; flex-direction: column;
+             gap: 6px; max-height: 52vh; overflow-y: auto;
+             padding: 8px 12px; background: #161b22; font-size: .81rem;
+             border-bottom: 1px solid #30363d; }
+  .bar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .bar + .bar, .bar + details.fold, details.fold + .bar, details.fold + details.fold {
+    border-top: 1px solid #30363d; padding-top: 6px;
+  }
+  #primaryBar { position: sticky; top: 0; z-index: 3;
+                margin: -8px -12px 0; padding: 8px 12px; background: #161b22; }
+  #lookBar strong { color: #c297ff; }
+  #animBar strong { color: #9ee493; }
+  #toolbar label { color: #8b949e; display: inline-flex; align-items: center; gap: 4px; }
+  #toolbar select { max-width: 240px; }
+  #toolbar input[type=number] { width: 4.8em; }
+  #toolbar input[type=text] { width: 14.5em; }
+  #toolbar input[type=range] { width: 88px; padding: 0; accent-color: #58a6ff; }
+  #toolbar input[type=checkbox] { width: 15px; height: 15px; padding: 0; accent-color: #58a6ff; }
+  .val { color: #c9d1d9; min-width: 2.8em; font-variant-numeric: tabular-nums; font-size: .78rem; }
+  .info { color: #8b949e; font-size: .78rem; }
+  .info.ok { color: #3fb950; }
+  .info.warn { color: #d29922; }
+
+  /* Collapsible alignment sections (minimized by default for a clean studio UI) */
+  details.fold { display: block; }
+  details.fold > summary {
+    list-style: none; cursor: pointer; user-select: none;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 2px 0; color: #c9d1d9;
+  }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::before {
+    content: "▸"; display: inline-block; width: 1em; color: #8b949e;
+    transition: transform .12s ease;
+  }
+  details.fold[open] > summary::before { transform: rotate(90deg); }
+  details.fold .fold-body {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 7px 0 2px 14px;
+  }
+  #manualSection > summary strong { color: #7ee0ff; }
+  .badge {
+    display: inline-block; padding: 1px 7px; border-radius: 999px;
+    font-size: .72rem; border: 1px solid #30363d; background: #21262d; color: #8b949e;
+  }
+  .badge.active { border-color: #388bfd; background: #1f6feb33; color: #79c0ff; }
+  .manual-slider { width: 108px !important; }
+
+  #stage { position: relative; flex: 1 1 auto; min-height: 160px; }
+  #canvasHost, #canvasHost canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #canvasHost canvas { display: block; }
+  #paneLabels { position: absolute; inset: 0 0 auto; height: 32px; z-index: 2;
+                display: flex; pointer-events: none; }
+  #paneLabels span { width: 33.3333%; box-sizing: border-box; padding: 6px 12px;
+                     background: #161b22dd; color: #c9d1d9; font-size: .79rem;
+                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #paneLabels span + span { border-left: 1px solid #30363d; }
+  #projectorFrame { position: absolute; z-index: 1; display: none;
+                    box-sizing: border-box; border: 2px solid #ffcc00;
+                    pointer-events: none; }
+  #modelHitArea { position: absolute; z-index: 1; top: 0; left: 33.3333%;
+                  width: 33.3334%; height: 100%; touch-action: none; cursor: grab; }
+  #modelHitArea:active { cursor: grabbing; }
+  #status { position: absolute; z-index: 2; left: 12px; bottom: 10px;
+            max-width: min(760px, calc(100% - 24px)); padding: 6px 10px;
+            border-radius: 5px; background: #161b22dd; color: #c9d1d9;
+            font-size: .82rem; pointer-events: none; }
+  #help { position: absolute; z-index: 2; right: 12px; bottom: 10px; max-width: 410px;
+          max-height: 46vh; overflow: auto; display: none;
+          color: #8b949e; background: #161b22ee; padding: 8px 10px;
+          border-radius: 6px; border: 1px solid #30363d; font-size: .78rem; line-height: 1.45; }
+  #help.open { display: block; }
+  .projector-mode #toolbar, .projector-mode #status, .projector-mode #help,
+  .projector-mode #paneLabels, .projector-mode #modelHitArea,
+  .projector-mode #projectorFrame { display: none !important; }
+  .projector-mode #stage { width: 100vw; height: 100vh; }
+  .projector-mode { background: #000; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <div id="primaryBar" class="bar">
+    <strong>Projection Lune 3D (TI EVM2000)</strong>
+    <label title="Adresse du serveur Raspberry Pi connecté à l'EVM2000">
+      Pi <input id="piUrlInput" type="text" value="http://raspberrypi.local:8080">
+    </label>
+    <button id="piConnectBtn" title="Enregistre l'adresse du Pi et vérifie la connexion">Connecter</button>
+    <button id="sendFrameBtn" class="primary">Envoyer au Pi</button>
+    <label title="Envoie automatiquement chaque réglage au projecteur EVM2000 en direct">
+      <input id="liveSend" type="checkbox"> Envoi auto en direct
+    </label>
+    <label title="Puissance LED matérielle (DLPC2607, PWM inversé). Appliquée au relâchement.">
+      LED <input id="ledPower" type="range" min="15" max="90" step="5" value="80"><span id="ledPowerVal" class="val">80%</span>
+    </label>
+    <button id="applyLedBtn" title="Applique immédiatement la puissance LED à l'EVM2000">Appliquer</button>
+    <button id="focusChartBtn" title="Affiche la mire de mise au point 640×360 sur l'EVM2000">Mire focus</button>
+    <button id="clearProjBtn" title="Affiche un écran noir sur l'EVM2000">Noir</button>
+    <button id="projectorBtn" title="Plein écran sur l'écran local / sortie HDMI">Plein écran</button>
+    <button id="saveAlignBtn" title="Enregistre la position de la sphère et les réglages visuels">Sauvegarder</button>
+    <button id="fitBtn" title="Recadre la vue 3D derrière le projecteur">Cadrer</button>
+    <button id="helpToggle" aria-expanded="false">Aide</button>
+  </div>
+
+  <!-- Section : Alignement manuel (minimisée par défaut) -->
+  <details id="manualSection" class="fold">
+    <summary>
+      <strong>Alignement manuel (sphère)</strong>
+      <span id="manualModeBadge" class="badge active">Actif</span>
+      <span id="manualSummary" class="info">Rayon 88,9 mm · Dist. 420 mm · X 0 mm · Y 0 mm</span>
+    </summary>
+    <div class="fold-body">
+      <div class="bar">
+        <label title="Rayon physique de la sphère (mm)">
+          Rayon mm
+          <input id="manualRadiusRange" class="manual-slider" type="range" min="15" max="250" step="0.5" value="88.9">
+          <input id="manualRadius" type="number" min="10" max="500" step="0.5" value="88.9">
+        </label>
+        <label title="Distance entre le projecteur et la sphère (reculer = augmenter Z)">
+          Distance Z mm
+          <input id="manualDistRange" class="manual-slider" type="range" min="150" max="2000" step="1" value="420">
+          <input id="manualDist" type="number" min="80" max="5000" step="1" value="420">
+        </label>
+        <label title="Déplacer la sphère à gauche (-) ou à droite (+) vu depuis derrière le projecteur">
+          Gauche / Droite mm
+          <input id="manualXRange" class="manual-slider" type="range" min="-400" max="400" step="1" value="0">
+          <input id="manualX" type="number" min="-2000" max="2000" step="1" value="0">
+        </label>
+        <label title="Déplacer la sphère vers le haut (+) ou le bas (-) dans le faisceau">
+          Haut / Bas mm
+          <input id="manualYRange" class="manual-slider" type="range" min="-300" max="300" step="1" value="0">
+          <input id="manualY" type="number" min="-2000" max="2000" step="1" value="0">
+        </label>
+      </div>
+      <div class="bar">
+        <label title="Projette une sphère de mire très contrastée (bord lumineux + croix) pour aligner exactement sur la sphère physique">
+          <input id="alignMireToggle" type="checkbox"> Mire sphère (alignement)
+        </label>
+        <label title="Envoie chaque déplacement en direct sur l'EVM2000">
+          <input id="manualLiveSend" type="checkbox"> Projection live (Pi)
+        </label>
+        <label title="Rapport de projection (Throw ratio = focale / largeur). EVM2000 nominal ≈ 1,6">
+          Throw ratio
+          <input id="throwRatioRange" type="range" min="0.8" max="3.0" step="0.02" value="1.60">
+          <input id="throwRatio" type="number" min="0.4" max="5.0" step="0.02" value="1.60">
+        </label>
+        <label title="Décalage optique vertical (% demi-hauteur). L'EVM2000 projette vers le haut (~100%)">
+          Offset vert. %
+          <input id="vOffsetRange" type="range" min="-120" max="150" step="1" value="100">
+          <input id="vOffsetPct" type="number" min="-200" max="250" step="1" value="100">
+        </label>
+        <button id="behindProjBtn" title="Place la caméra 3D juste derrière le projecteur">Vue derrière proj.</button>
+        <button id="resetManualBtn" title="Remet la sphère centrée devant l'EVM2000">Réinit. manuel</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- Contrôles principaux de rendu (visibles par défaut) -->
+  <div id="lookBar" class="bar">
+    <strong>Lune &amp; Éclairage</strong>
+    <label>Mode
+      <select id="visualMode">
+        <option value="realistic">Lune réaliste (NASA LRO)</option>
+        <option value="highvis">Pleine puissance (Haute visibilité)</option>
+        <option value="eclipse">Éclipse (Lune de sang)</option>
+        <option value="topography">Topographie LOLA</option>
+        <option value="wireframe">Grille néon</option>
+      </select>
+    </label>
+    <label>Soleil az. <input id="sunAz" type="range" min="-180" max="180" step="1" value="-55"><span id="sunAzVal" class="val">-55°</span></label>
+    <label>Soleil él. <input id="sunEl" type="range" min="-75" max="75" step="1" value="14"><span id="sunElVal" class="val">14°</span></label>
+    <label>Relief <input id="normalStrength" type="range" min="0" max="2.5" step="0.05" value="1.50"><span id="normalVal" class="val">1.50</span></label>
+    <label>Ambiant <input id="ambientLevel" type="range" min="0" max="1.2" step="0.02" value="0.18"><span id="ambientVal" class="val">0.18</span></label>
+    <label title="Contraste autour des tons moyens">Contraste
+      <input id="contrastLevel" type="range" min="0.5" max="2.5" step="0.05" value="1.25"><span id="contrastVal" class="val">1.25</span>
+    </label>
+    <label title="Multiplicateur de luminosité pour exploiter 100 % des lumens du projecteur">Luminosité
+      <input id="gainLevel" type="range" min="0.5" max="4.0" step="0.05" value="1.75"><span id="gainVal" class="val">1.75</span>
+    </label>
+    <label title="Compense la perte physique cos(θ) sur les flancs courbés de la sphère">Comp. courbure
+      <input id="limbBoost" type="range" min="0" max="1.0" step="0.05" value="0.35"><span id="limbVal" class="val">35%</span>
+    </label>
+    <label title="Assombrit doucement le bord extrême de la sphère pour éviter tout débordement lumineux">Masque bord
+      <input id="rimFeather" type="range" min="0" max="0.25" step="0.01" value="0.03"><span id="rimVal" class="val">3%</span>
+    </label>
+    <label>Lacet <input id="moonYaw" type="range" min="-180" max="180" step="1" value="0"><span id="yawVal" class="val">0°</span></label>
+    <label>Tangage <input id="moonPitch" type="range" min="-90" max="90" step="1" value="0"><span id="pitchVal" class="val">0°</span></label>
+    <label>Roulis <input id="moonRoll" type="range" min="-180" max="180" step="1" value="0"><span id="rollVal" class="val">0°</span></label>
+    <button id="resetOrientBtn" title="Remet la face visible de la Lune droite (0°, 0°, 0°)">Réinit. orient.</button>
+  </div>
+
+  <div id="animBar" class="bar">
+    <strong>Animation &amp; Diffusion Pi</strong>
+    <label>Scénario
+      <select id="animPreset">
+        <option value="none" selected>🌕 Aucune (Lune seule)</option>
+        <option value="rover">🚗 Voiture lunaire géante (vue de dessus)</option>
+        <option value="blackhole">🕳️ Trou noir — Singularité cramoisie (implosion interne)</option>
+        <option value="showcase">✨ Démo vitrine (Révélation → Rotation)</option>
+        <option value="ufo">🛸 Soucoupe volante &amp; rayon tracteur</option>
+        <option value="meteors">☄️ Pluie de météorites &amp; impacts</option>
+        <option value="apollo">🛰️ Balises Apollo (sites réels) &amp; radar</option>
+        <option value="spin">🔄 Rotation de la Lune (360°)</option>
+        <option value="phases">🌗 Cycle des phases lunaires (Soleil 360°)</option>
+        <option value="eclipse">🌑 Transition Éclipse totale</option>
+      </select>
+    </label>
+    <label>Durée s <input id="animDuration" type="number" min="2" max="180" step="2" value="24"></label>
+    <label>Images/s <input id="animFps" type="number" min="5" max="60" step="1" value="20"></label>
+    <label title="Ajoute une rotation continue de la Lune à n'importe quelle animation">
+      <input id="animRotate" type="checkbox"> Rotation
+    </label>
+    <label title="Vitesse de rotation de la Lune en degrés/seconde">Vitesse °/s
+      <input id="animRotSpeed" type="number" min="-120" max="120" step="1" value="15">
+    </label>
+    <button id="syncOneTurnBtn" title="Calcule la vitesse exacte pour 1 tour complet (360°) sur la durée">1 tour</button>
+    <span id="animBudget" class="info" title="Nombre total d'images et RAM utilisée sur le Pi">480 images · ~316 Mo</span>
+    <label title="Décoché : diffusion interactive en direct. Coché : pré-calcule et rejoue en boucle depuis la RAM du Pi.">
+      <input id="localPlayback" type="checkbox"> Lecture RAM Pi
+    </label>
+    <label title="Rejoue l'animation en boucle infinie sur le Pi jusqu'à l'arrêt">
+      <input id="loopPlayback" type="checkbox" checked> Boucle
+    </label>
+    <button id="previewAnimBtn">Aperçu PC</button>
+    <button id="playPiAnimBtn" class="primary">Projeter sur le Pi</button>
+    <button id="stopAnimBtn" class="danger" disabled>Arrêter</button>
+    <span id="animInfo" class="info">—</span>
+  </div>
+</div>
+
+<div id="stage">
+  <div id="canvasHost"></div>
+  <div id="paneLabels">
+    <span id="leftPaneLabel">Vue derrière le projecteur — sphère + faisceau EVM2000</span>
+    <span>Studio Lune 3D — glisser pour orienter la Lune (Shift = roulis, molette = zoom)</span>
+    <span id="projectorLabel">Image projetée (EVM2000 640×360)</span>
+  </div>
+  <div id="projectorFrame" aria-hidden="true"></div>
+  <div id="modelHitArea" aria-hidden="true"></div>
+  <div id="status">Chargement de la scène Lune 3D…</div>
+  <div id="help">
+    <strong>Démarrage rapide (sans calibrage, juste un EVM2000) :</strong><br>
+    1. Indiquez l'adresse de votre Raspberry Pi et cliquez <strong>Connecter</strong>. Utilisez <strong>Mire focus</strong> pour régler la netteté de l'objectif.<br>
+    2. Cliquez sur <strong>Alignement manuel (sphère)</strong> pour déplier les réglages, cochez <strong>Projection live (Pi)</strong> et <strong>Mire sphère</strong>.<br>
+    3. Ajustez le <strong>Rayon</strong>, la <strong>Distance Z</strong> (avancer/reculer) et <strong>Gauche / Droite / Haut / Bas</strong> jusqu'à ce que la sphère lumineuse épouse exactement votre sphère physique.<br>
+    4. Décochez <strong>Mire sphère</strong>, cliquez <strong>Sauvegarder</strong>, puis lancez une animation sur le Pi (en direct ou en <strong>Lecture RAM Pi + Boucle</strong>).
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const byId = id => document.getElementById(id);
+const statusEl = byId("status");
+const host = byId("canvasHost");
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+host.appendChild(renderer.domElement);
+
+// --- Shared OpenCV-convention 3D scene (mm, +X right, +Y down, +Z forward) -
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080b10);
+
+const orbitCamera = new THREE.PerspectiveCamera(50, 1, 1.0, 20000);
+orbitCamera.up.set(0, -1, 0);
+const orbitControls = new OrbitControls(orbitCamera, renderer.domElement);
+orbitControls.enableDamping = true;
+
+const modelCamera = new THREE.PerspectiveCamera(42, 1, 1.0, 20000);
+modelCamera.up.set(0, -1, 0);
+let modelZoomScale = 3.1;
+
+const SCREEN_RIGHT = new THREE.Vector3(1, 0, 0);
+const SCREEN_UP = new THREE.Vector3(0, -1, 0);
+const SCREEN_VIEW = new THREE.Vector3(0, 0, -1);
+const moonBaseQuat = new THREE.Quaternion();
+const _spinQuat = new THREE.Quaternion();
+const _tmpEuler = new THREE.Euler(0, 0, 0, "YXZ");
+
+const projectorCamera = new THREE.PerspectiveCamera();
+projectorCamera.matrixAutoUpdate = true;
+projectorCamera.near = 1.0;
+projectorCamera.far = 10000.0;
+
+const grid = new THREE.GridHelper(600, 30, 0x34404d, 0x1b232d);
+grid.rotation.x = Math.PI / 2;
+const axes = new THREE.AxesHelper(45);
+scene.add(grid, axes);
+
+// Visual 3D TI EVM2000 projector rig + wireframe frustum (left pane only).
+const projectorVisual = new THREE.Group();
+const projBody = new THREE.Mesh(
+  new THREE.BoxGeometry(58, 28, 72),
+  new THREE.MeshStandardMaterial({ color: 0x263140, roughness: 0.45, metalness: 0.35 })
+);
+projBody.position.set(0, 0, 36); // sits behind optical origin (in Three camera space -Z is forward)
+const projLens = new THREE.Mesh(
+  new THREE.CylinderGeometry(9, 10, 10, 20),
+  new THREE.MeshBasicMaterial({ color: 0x7ee0ff })
+);
+projLens.rotation.x = Math.PI / 2;
+projLens.position.set(0, 0, -2);
+const frustumPositions = new Float32Array(24 * 3); // 12 line segments (4 rays + 4 near + 4 far)
+const frustumGeo = new THREE.BufferGeometry();
+frustumGeo.setAttribute("position", new THREE.BufferAttribute(frustumPositions, 3));
+const frustumLines = new THREE.LineSegments(
+  frustumGeo,
+  new THREE.LineBasicMaterial({ color: 0xffcc00, transparent: true, opacity: 0.48 })
+);
+projectorVisual.add(projBody, projLens, frustumLines);
+scene.add(projectorVisual);
+
+// Dynamic Moon lighting (follows sphere center).
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+const sunLight = new THREE.DirectionalLight(0xffffff, 4.8);
+scene.add(ambientLight, sunLight, sunLight.target);
+
+// Sphere hierarchy:
+//   moonGroup (positioned at sphere center in scene mm)
+//     -> refWireSphere (translucent alignment overlay for left pane)
+//     -> alignGuideGroup (high-contrast live alignment sphere mire)
+//     -> moonPivot (user Yaw/Pitch/Roll + animation spin)
+//          -> moonInner (rotX = PI so glTF +Y North -> OpenCV -Y Up, +Z Near -> -Z towards viewer)
+//               -> GLB mesh (scaled to exact radius)
+//     -> neonWireGroup (for wireframe / reveal visual modes)
+const moonGroup = new THREE.Group();
+scene.add(moonGroup);
+
+const moonPivot = new THREE.Group();
+moonGroup.add(moonPivot);
+
+const moonInner = new THREE.Group();
+moonInner.rotation.x = Math.PI;
+moonPivot.add(moonInner);
+
+const animPropsGroup = new THREE.Group();
+moonPivot.add(animPropsGroup);
+
+// High-contrast alignment sphere mire (for manual live alignment without calibration).
+const alignGuideGroup = new THREE.Group();
+alignGuideGroup.visible = false;
+moonGroup.add(alignGuideGroup);
+
+const alignGuideFillMat = new THREE.ShaderMaterial({
+  vertexShader: `
+    varying vec3 vNormalV;
+    varying vec3 vViewPos;
+    varying vec3 vLocalPos;
+    void main() {
+      vLocalPos = normalize(position);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vViewPos = -mv.xyz;
+      vNormalV = normalize(normalMatrix * normal);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vNormalV;
+    varying vec3 vViewPos;
+    varying vec3 vLocalPos;
+    void main() {
+      float ndv = abs(dot(normalize(vNormalV), normalize(vViewPos)));
+      // Bright crisp outer silhouette rim so the physical sphere edge is unmistakable.
+      float rim = 1.0 - smoothstep(0.08, 0.28, ndv);
+      // Clean latitude/longitude alignment rings + front crosshair.
+      vec3 p = normalize(vLocalPos);
+      float eq = 1.0 - smoothstep(0.014, 0.032, abs(p.y));
+      float mer = 1.0 - smoothstep(0.014, 0.032, abs(p.x));
+      float lat30 = 1.0 - smoothstep(0.012, 0.026, abs(abs(p.y) - 0.5));
+      float lon45 = 1.0 - smoothstep(0.012, 0.026, abs(abs(p.x) - abs(p.z)) * 0.707);
+      float gridLine = max(max(eq, mer), max(lat30, lon45) * 0.55);
+      // Front bullseye dot facing the projector (-Z).
+      float frontDot = (p.z < 0.0) ? (1.0 - smoothstep(0.04, 0.075, length(p.xy))) : 0.0;
+      vec3 base = vec3(0.28, 0.34, 0.42);
+      vec3 col = mix(base, vec3(0.35, 0.92, 1.0), gridLine * 0.85);
+      col = mix(col, vec3(1.0, 1.0, 1.0), clamp(rim * 0.95 + frontDot, 0.0, 1.0));
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `
+});
+alignGuideGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.0, 64, 48), alignGuideFillMat));
+
+// --- Selenographic Helper (moonPivot unit-sphere frame) -------------------
+// +X = East (right), -Y = North (up in OpenCV), -Z = Near Side (towards camera)
+function moonLatLonToVec3(latDeg, lonDeg, r = 1.0, out = new THREE.Vector3()) {
+  const lat = THREE.MathUtils.degToRad(latDeg);
+  const lon = THREE.MathUtils.degToRad(lonDeg);
+  const cosLat = Math.cos(lat);
+  return out.set(
+    r * cosLat * Math.sin(lon),
+    -r * Math.sin(lat),
+    -r * cosLat * Math.cos(lon)
+  );
+}
+
+function orientTangentObject(obj, pos, fwdDir, altitude = 0.0) {
+  const up = pos.clone().normalize();
+  const fwd = fwdDir.clone();
+  fwd.addScaledVector(up, -fwd.dot(up));
+  if (fwd.lengthSq() < 1e-10) fwd.set(0, 0, -1);
+  fwd.normalize();
+  const right = new THREE.Vector3().crossVectors(up, fwd).normalize();
+  const basis = new THREE.Matrix4().makeBasis(right, up, fwd);
+  obj.position.copy(up).multiplyScalar(1.0 + altitude);
+  obj.quaternion.setFromRotationMatrix(basis);
+}
+
+// --- 1. Giant Funny Top-Down Lunar Car ("Voiture lunaire géante") ---------
+const roverGroup = new THREE.Group();
+roverGroup.visible = false;
+animPropsGroup.add(roverGroup);
+
+const roverCar = new THREE.Group();
+roverGroup.add(roverCar);
+
+// Grounded contact shadow directly hugging the Moon surface.
+const carShadow = new THREE.Mesh(
+  new THREE.CircleGeometry(0.18, 24),
+  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.62, depthWrite: false })
+);
+carShadow.rotation.x = -Math.PI / 2;
+carShadow.scale.set(0.82, 1.32, 1.0);
+carShadow.position.y = 0.004;
+roverCar.add(carShadow);
+
+// Chunky, vividly lit retro car chassis (local +Z = forward, +Y = up from Moon).
+const carBodyPivot = new THREE.Group();
+roverCar.add(carBodyPivot);
+
+const paintRed = new THREE.MeshStandardMaterial({
+  color: 0xff2b2b, emissive: 0xcc1818, emissiveIntensity: 0.72, roughness: 0.35
+});
+const paintStripe = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const glassCyan = new THREE.MeshBasicMaterial({ color: 0x7ef3ff });
+const tireMat = new THREE.MeshStandardMaterial({
+  color: 0x181c22, emissive: 0x11151b, emissiveIntensity: 0.5, roughness: 0.85
+});
+const hubMat = new THREE.MeshBasicMaterial({ color: 0xffe46b });
+const bumperMat = new THREE.MeshBasicMaterial({ color: 0xe6edf3 });
+
+// Lower chassis body (chunky & oversized for comedic top-down readability!).
+const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.062, 0.34), paintRed);
+chassis.position.set(0, 0.048, 0);
+carBodyPivot.add(chassis);
+
+// Front hood & rear trunk rounded accents + white racing stripes down the top.
+const hoodStripeL = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.006, 0.344), paintStripe);
+hoodStripeL.position.set(-0.024, 0.081, 0);
+const hoodStripeR = hoodStripeL.clone();
+hoodStripeR.position.x = 0.024;
+carBodyPivot.add(hoodStripeL, hoodStripeR);
+
+// Cabin roof + wrap-around glowing cyan windows.
+const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.052, 0.16), paintRed);
+cabin.position.set(0, 0.098, -0.02);
+carBodyPivot.add(cabin);
+
+const roofStripeL = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.005, 0.162), paintStripe);
+roofStripeL.position.set(-0.021, 0.126, -0.02);
+const roofStripeR = roofStripeL.clone();
+roofStripeR.position.x = 0.021;
+carBodyPivot.add(roofStripeL, roofStripeR);
+
+const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.036, 0.022), glassCyan);
+windshield.position.set(0, 0.096, 0.062);
+windshield.rotation.x = -0.35;
+const rearWindow = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.032, 0.020), glassCyan);
+rearWindow.position.set(0, 0.096, -0.102);
+rearWindow.rotation.x = 0.32;
+carBodyPivot.add(windshield, rearWindow);
+
+// Chrome bumpers.
+const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(0.185, 0.022, 0.022), bumperMat);
+frontBumper.position.set(0, 0.032, 0.176);
+const rearBumper = frontBumper.clone();
+rearBumper.position.z = -0.176;
+carBodyPivot.add(frontBumper, rearBumper);
+
+// 4 oversized chunky wheels protruding slightly so the car silhouette pops from top-down!
+const frontWheelPivots = [];
+const wheelOffsets = [
+  [-0.104, 0.036,  0.102, true],
+  [ 0.104, 0.036,  0.102, true],
+  [-0.104, 0.036, -0.102, false],
+  [ 0.104, 0.036, -0.102, false]
+];
+for (const [wx, wy, wz, isFront] of wheelOffsets) {
+  const pivot = new THREE.Group();
+  pivot.position.set(wx, wy, wz);
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.042, 16), tireMat);
+  tire.rotation.z = Math.PI / 2;
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.046, 12), hubMat);
+  hub.rotation.z = Math.PI / 2;
+  pivot.add(tire, hub);
+  carBodyPivot.add(pivot);
+  if (isFront) frontWheelPivots.push(pivot);
+}
+
+// Glowing headlights + volumetric warm headlight cones sweeping the craters!
+const headlightMat = new THREE.MeshBasicMaterial({ color: 0xfff499 });
+const beamMat = new THREE.MeshBasicMaterial({
+  color: 0xffee77, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide
+});
+for (const sx of [-0.056, 0.056]) {
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.020, 12, 10), headlightMat);
+  lamp.position.set(sx, 0.052, 0.172);
+  carBodyPivot.add(lamp);
+
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.30, 16, 1, true), beamMat);
+  beam.rotation.x = -Math.PI / 2;
+  beam.scale.set(1.0, 1.0, 0.32); // Flattened along surface
+  beam.position.set(sx * 1.15, 0.030, 0.325);
+  carBodyPivot.add(beam);
+}
+
+// Glowing red taillights.
+const taillightMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+for (const sx of [-0.058, 0.058]) {
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.018, 0.014), taillightMat);
+  tail.position.set(sx, 0.054, -0.173);
+  carBodyPivot.add(tail);
+}
+
+// Cute wiggling roof antenna with glowing yellow beacon orb!
+const antennaPivot = new THREE.Group();
+antennaPivot.position.set(0.04, 0.124, -0.06);
+const antennaStem = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.005, 0.006, 0.09, 8),
+  new THREE.MeshBasicMaterial({ color: 0xd0d7de })
+);
+antennaStem.position.y = 0.045;
+const antennaOrb = new THREE.Mesh(
+  new THREE.SphereGeometry(0.019, 12, 10),
+  new THREE.MeshBasicMaterial({ color: 0xffee33 })
+);
+antennaOrb.position.y = 0.095;
+antennaPivot.add(antennaStem, antennaOrb);
+carBodyPivot.add(antennaPivot);
+
+// Curved dusty tire tracks (26 fading footprints per rear wheel).
+const TRACK_COUNT = 26;
+const roverTracks = [];
+const trackGeo = new THREE.PlaneGeometry(0.036, 0.046);
+trackGeo.rotateX(-Math.PI / 2);
+for (let i = 0; i < TRACK_COUNT; i++) {
+  const alpha = 0.65 * (1.0 - i / TRACK_COUNT);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xd8e4f0, transparent: true, opacity: alpha, depthWrite: false, side: THREE.DoubleSide
+  });
+  const leftMark = new THREE.Mesh(trackGeo, mat);
+  const rightMark = new THREE.Mesh(trackGeo, mat);
+  roverGroup.add(leftMark, rightMark);
+  roverTracks.push({ left: leftMark, right: rightMark });
+}
+
+function roverPathLatLon(u) {
+  const t = u * Math.PI * 2.0;
+  // Scenic closed meandering figure-8 loop across the visible front hemisphere.
+  const lon = 45.0 * Math.sin(t) + 9.0 * Math.sin(3.0 * t);
+  const lat = 31.0 * Math.sin(2.0 * t + 0.35);
+  return [lat, lon];
+}
+
+function updateRoverAnimation(u) {
+  const [lat, lon] = roverPathLatLon(u);
+  const pos = moonLatLonToVec3(lat, lon, 1.0);
+  const [latA, lonA] = roverPathLatLon((u + 0.002) % 1.0);
+  const [latB, lonB] = roverPathLatLon((u - 0.002 + 1.0) % 1.0);
+  const fwd = moonLatLonToVec3(latA, lonA, 1.0).sub(moonLatLonToVec3(latB, lonB, 1.0));
+  orientTangentObject(roverCar, pos, fwd, 0.002);
+
+  // Cute suspension crater-hop + antenna wiggle + front-wheel steering!
+  const hop = 0.011 * Math.abs(Math.sin(u * Math.PI * 26.0));
+  carBodyPivot.position.y = hop;
+  carBodyPivot.rotation.z = Math.sin(u * Math.PI * 26.0) * 0.055;
+  antennaPivot.rotation.x = -0.25 + Math.sin(u * Math.PI * 52.0) * 0.22;
+  antennaPivot.rotation.z = Math.cos(u * Math.PI * 26.0) * 0.18;
+
+  const [latN, lonN] = roverPathLatLon((u + 0.014) % 1.0);
+  const fwdNext = moonLatLonToVec3(latN, lonN, 1.0).sub(pos).normalize();
+  const up = pos.clone().normalize();
+  const right = new THREE.Vector3().crossVectors(up, fwd.clone().normalize()).normalize();
+  const steer = Math.max(-0.48, Math.min(0.48, right.dot(fwdNext) * 4.5));
+  for (const wp of frontWheelPivots) wp.rotation.y = steer;
+
+  // Place fading dusty tire tracks behind the rear wheels along the exact curved path.
+  const stepU = 0.0085;
+  for (let i = 0; i < TRACK_COUNT; i++) {
+    const tu = ((u - (i + 1) * stepU) % 1.0 + 1.0) % 1.0;
+    const [tLat, tLon] = roverPathLatLon(tu);
+    const tPos = moonLatLonToVec3(tLat, tLon, 1.0);
+    const [tLatA, tLonA] = roverPathLatLon((tu + 0.002) % 1.0);
+    const tFwd = moonLatLonToVec3(tLatA, tLonA, 1.0).sub(tPos);
+    const tUp = tPos.clone().normalize();
+    tFwd.addScaledVector(tUp, -tFwd.dot(tUp)).normalize();
+    const tRight = new THREE.Vector3().crossVectors(tUp, tFwd).normalize();
+    const basis = new THREE.Matrix4().makeBasis(tRight, tUp, tFwd);
+    const q = new THREE.Quaternion().setFromRotationMatrix(basis);
+
+    const markL = roverTracks[i].left;
+    const markR = roverTracks[i].right;
+    markL.position.copy(tUp).multiplyScalar(1.004).addScaledVector(tRight, -0.095);
+    markL.quaternion.copy(q);
+    markR.position.copy(tUp).multiplyScalar(1.004).addScaledVector(tRight, 0.095);
+    markR.quaternion.copy(q);
+  }
+}
+
+// --- 2. Flying Saucer (UFO) & Tractor Beam --------------------------------
+const ufoGroup = new THREE.Group();
+ufoGroup.visible = false;
+animPropsGroup.add(ufoGroup);
+
+const ufoCraft = new THREE.Group();
+const ufoSaucer = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.11, 0.17, 0.036, 24),
+  new THREE.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x3b82f6, emissiveIntensity: 0.65, metalness: 0.4, roughness: 0.25 })
+);
+const ufoUnder = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.17, 0.08, 0.026, 24),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+);
+ufoUnder.position.y = -0.028;
+const ufoDome = new THREE.Mesh(
+  new THREE.SphereGeometry(0.082, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0x7eff9b })
+);
+ufoDome.position.y = 0.014;
+ufoCraft.add(ufoSaucer, ufoUnder, ufoDome);
+
+const ufoRimLights = [];
+for (let i = 0; i < 8; i++) {
+  const a = (i / 8) * Math.PI * 2;
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.015, 8, 8),
+    new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffee44 : 0x38f8ff })
+  );
+  bulb.position.set(Math.cos(a) * 0.155, -0.008, Math.sin(a) * 0.155);
+  ufoCraft.add(bulb);
+  ufoRimLights.push(bulb);
+}
+
+const ufoBeamMat = new THREE.MeshBasicMaterial({
+  color: 0x4dffbe, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide
+});
+const ufoBeam = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.24, 24, 1, true), ufoBeamMat);
+ufoBeam.position.y = -0.13;
+ufoCraft.add(ufoBeam);
+
+const ufoRingMat = new THREE.MeshBasicMaterial({
+  color: 0x6dffcc, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide
+});
+const ufoGroundRing = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.165, 28), ufoRingMat);
+ufoGroundRing.rotation.x = -Math.PI / 2;
+
+const ufoShadow = new THREE.Mesh(
+  new THREE.CircleGeometry(0.15, 24),
+  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false })
+);
+ufoShadow.rotation.x = -Math.PI / 2;
+
+const ufoAnchor = new THREE.Group();
+ufoAnchor.add(ufoCraft, ufoGroundRing, ufoShadow);
+ufoGroup.add(ufoAnchor);
+
+const UFO_STOPS = [
+  { lat: 12, lon: -26 },
+  { lat: -22, lon: 18 },
+  { lat: 24, lon: 28 }
+];
+
+function updateUfoAnimation(u) {
+  const n = UFO_STOPS.length;
+  const seg = u * n;
+  const idx = Math.floor(seg) % n;
+  const next = (idx + 1) % n;
+  const f = seg - Math.floor(seg);
+  // 0.00..0.48: hover & tractor beam; 0.48..1.00: zip smoothly to next crater.
+  let lat, lon, beamPower;
+  if (f < 0.48) {
+    lat = UFO_STOPS[idx].lat;
+    lon = UFO_STOPS[idx].lon;
+    beamPower = Math.sin((f / 0.48) * Math.PI);
+  } else {
+    const p = (f - 0.48) / 0.52;
+    const ease = p * p * (3.0 - 2.0 * p);
+    lat = UFO_STOPS[idx].lat + (UFO_STOPS[next].lat - UFO_STOPS[idx].lat) * ease;
+    lon = UFO_STOPS[idx].lon + (UFO_STOPS[next].lon - UFO_STOPS[idx].lon) * ease;
+    beamPower = 0.0;
+  }
+  const pos = moonLatLonToVec3(lat, lon, 1.0);
+  const northDir = moonLatLonToVec3(lat + 1.0, lon, 1.0).sub(pos);
+  orientTangentObject(ufoAnchor, pos, northDir, 0.0);
+
+  const hoverAlt = 0.19 + Math.sin(u * Math.PI * 16.0) * 0.015;
+  ufoCraft.position.y = hoverAlt;
+  ufoCraft.rotation.y = u * Math.PI * 14.0;
+  ufoCraft.rotation.z = Math.sin(u * Math.PI * 12.0) * 0.12;
+  ufoShadow.position.y = 0.004;
+  ufoGroundRing.position.y = 0.007;
+
+  const active = beamPower > 0.02;
+  ufoBeam.visible = active;
+  ufoGroundRing.visible = active;
+  if (active) {
+    const pulse = 0.78 + 0.22 * Math.sin(u * Math.PI * 60.0);
+    ufoBeamMat.opacity = 0.55 * beamPower * pulse;
+    ufoRingMat.opacity = 0.9 * beamPower * pulse;
+    const ringScale = 0.75 + 0.35 * beamPower;
+    ufoGroundRing.scale.setScalar(ringScale);
+  }
+}
+
+// --- 3. Realistic Meteor Bombardment (GLSL Curved Impacts + Sparks + Flash)
+const meteorsGroup = new THREE.Group();
+meteorsGroup.visible = false;
+animPropsGroup.add(meteorsGroup);
+
+// Dynamic orange-gold impact flash lighting real NASA LOLA craters around strikes.
+const impactLight = new THREE.PointLight(0xffa44c, 0.0, 130.0, 0.0);
+meteorsGroup.add(impactLight);
+
+const METEOR_EVENTS = [
+  { phase: 0.00, lat:  16, lon: -24, dirLat: -22, dirLon:  30, size: 0.105, seed: 1.3 },
+  { phase: 0.16, lat: -19, lon:  24, dirLat:  20, dirLon: -28, size: 0.095, seed: 2.7 },
+  { phase: 0.33, lat:  28, lon:  12, dirLat: -26, dirLon: -22, size: 0.115, seed: 4.1 },
+  { phase: 0.50, lat: -27, lon: -14, dirLat:  24, dirLon:  26, size: 0.088, seed: 5.9 },
+  { phase: 0.67, lat:   4, lon:   8, dirLat: -20, dirLon: -30, size: 0.125, seed: 7.4 },
+  { phase: 0.83, lat: -10, lon: -36, dirLat:  18, dirLon:  32, size: 0.092, seed: 9.2 }
+];
+const NUM_METEORS = METEOR_EVENTS.length;
+
+// 3a. Curved spherical GLSL impact shell (zero flat-plane clipping, real FBM magma & ejecta).
+const impactUniforms = {
+  uTime: { value: 0.0 },
+  uImpactDir: { value: METEOR_EVENTS.map(e => moonLatLonToVec3(e.lat, e.lon, 1.0).normalize()) },
+  uImpactAge: { value: new Array(NUM_METEORS).fill(-1.0) },
+  uImpactSize: { value: METEOR_EVENTS.map(e => e.size) }
+};
+
+const impactShellMat = new THREE.ShaderMaterial({
+  uniforms: impactUniforms,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexShader: `
+    varying vec3 vUnitPos;
+    void main() {
+      vUnitPos = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    #define NUM_IMPACTS 6
+    uniform float uTime;
+    uniform vec3 uImpactDir[NUM_IMPACTS];
+    uniform float uImpactAge[NUM_IMPACTS];
+    uniform float uImpactSize[NUM_IMPACTS];
+    varying vec3 vUnitPos;
+
+    float hash31(vec3 p) {
+      p = fract(p * 0.1031);
+      p += dot(p, p.yzx + 33.33);
+      return fract((p.x + p.y) * p.z);
+    }
+
+    float noise3(vec3 p) {
+      vec3 i = floor(p);
+      vec3 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float n000 = hash31(i + vec3(0,0,0));
+      float n100 = hash31(i + vec3(1,0,0));
+      float n010 = hash31(i + vec3(0,1,0));
+      float n110 = hash31(i + vec3(1,1,0));
+      float n001 = hash31(i + vec3(0,0,1));
+      float n101 = hash31(i + vec3(1,0,1));
+      float n011 = hash31(i + vec3(0,1,1));
+      float n111 = hash31(i + vec3(1,1,1));
+      float nx00 = mix(n000, n100, f.x);
+      float nx10 = mix(n010, n110, f.x);
+      float nx01 = mix(n001, n101, f.x);
+      float nx11 = mix(n011, n111, f.x);
+      float nxy0 = mix(nx00, nx10, f.y);
+      float nxy1 = mix(nx01, nx11, f.y);
+      return mix(nxy0, nxy1, f.z);
+    }
+
+    float fbm(vec3 p) {
+      float v = 0.0;
+      float a = 0.52;
+      for (int k = 0; k < 4; k++) {
+        v += a * noise3(p);
+        p = p * 2.15 + vec3(13.7, 7.3, 5.1);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    // Blackbody temperature ramp: 0 = dark ash, 0.35 = deep crimson, 0.65 = magma orange, 1.0 = white-hot
+    vec3 blackbody(float t) {
+      vec3 c1 = vec3(0.75, 0.06, 0.01);
+      vec3 c2 = vec3(1.00, 0.38, 0.04);
+      vec3 c3 = vec3(1.00, 0.86, 0.42);
+      vec3 c4 = vec3(1.00, 0.99, 0.94);
+      vec3 col = mix(vec3(0.0), c1, smoothstep(0.0, 0.25, t));
+      col = mix(col, c2, smoothstep(0.25, 0.55, t));
+      col = mix(col, c3, smoothstep(0.55, 0.82, t));
+      col = mix(col, c4, smoothstep(0.82, 1.0, t));
+      return col;
+    }
+
+    void main() {
+      vec3 p = normalize(vUnitPos);
+      vec3 totalCol = vec3(0.0);
+      float fineN = fbm(p * 26.0);
+      float roughN = fbm(p * 11.0 + vec3(4.2));
+
+      for (int i = 0; i < NUM_IMPACTS; i++) {
+        float age = uImpactAge[i];
+        if (age < 0.0 || age > 1.0) continue;
+
+        vec3 cDir = uImpactDir[i];
+        float cosD = clamp(dot(p, cDir), -1.0, 1.0);
+        float d = acos(cosD); // exact geodesic angle on sphere (radians)
+        float sz = uImpactSize[i];
+        if (d > sz * 4.5) continue;
+
+        // Tangent-plane azimuth around impact center for realistic radial ejecta rays.
+        vec3 refUp = abs(cDir.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        vec3 t1 = normalize(cross(refUp, cDir));
+        vec3 t2 = cross(cDir, t1);
+        vec3 rel = p - cDir * cosD;
+        float ang = atan(dot(rel, t2), dot(rel, t1));
+        float rays = pow(0.5 + 0.5 * sin(ang * 9.0 + roughN * 3.2), 2.5) * 0.65
+                   + pow(0.5 + 0.5 * cos(ang * 17.0 - fineN * 4.0), 3.0) * 0.45;
+
+        // 1) Hypervelocity plasma flash right at impact (age 0..0.16)
+        float flashEnv = exp(-age * 20.0);
+        float flashCore = exp(-(d * d) / max(sz * sz * 0.28, 1e-5));
+        float flashSpill = exp(-d / (sz * 1.45)) * (0.45 + 0.55 * rays);
+        totalCol += vec3(1.0, 0.95, 0.85) * flashCore * flashEnv * 2.8;
+        totalCol += vec3(1.0, 0.62, 0.22) * flashSpill * flashEnv * 1.1;
+
+        // 2) Turbulent expanding shockwave & glowing ejecta curtain (age 0..0.52)
+        if (age < 0.55) {
+          float wp = age / 0.55;
+          float waveR = sz * (0.28 + 2.65 * pow(wp, 0.62)) * (0.86 + 0.28 * roughN);
+          float bandW = sz * (0.16 + 0.22 * wp);
+          float ring = exp(-pow((d - waveR) / max(bandW, 1e-4), 2.0));
+          float ringFade = pow(1.0 - wp, 1.75);
+          float streakMask = 0.45 + 0.85 * rays * (0.6 + 0.6 * fineN);
+          vec3 waveCol = mix(vec3(1.0, 0.45, 0.10), vec3(1.0, 0.88, 0.55), ringFade);
+          totalCol += waveCol * ring * ringFade * streakMask * 1.35;
+        }
+
+        // 3) Cooling molten magma crater pool with cracked glowing veins (age 0..1.0)
+        float craterR = sz * 0.62 * (0.85 + 0.30 * roughN);
+        float inside = 1.0 - smoothstep(craterR * 0.25, craterR, d);
+        float hotRim = exp(-pow((d - craterR * 0.72) / (sz * 0.16), 2.0));
+        // Cracks cool slower than surrounding crust -> authentic volcanic ember look.
+        float crack = smoothstep(0.32, 0.78, fineN * 0.75 + roughN * 0.35);
+        float cool = pow(max(1.0 - age, 0.0), 1.35);
+        float heat = clamp((inside * (0.45 + 0.85 * crack) + hotRim * 0.72) * cool * 1.35, 0.0, 1.0);
+        totalCol += blackbody(heat) * (0.55 + 0.95 * heat);
+      }
+
+      float intensity = max(totalCol.r, max(totalCol.g, totalCol.b));
+      if (intensity < 0.004) discard;
+      gl_FragColor = vec4(totalCol, clamp(intensity, 0.0, 1.0));
+    }
+  `
+});
+
+const impactShell = new THREE.Mesh(new THREE.SphereGeometry(1.003, 64, 48), impactShellMat);
+meteorsGroup.add(impactShell);
+
+// 3b. Volumetric glowing plasma meteor streaks (custom additive shader).
+const meteorStreakMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+  blending: THREE.AdditiveBlending,
+  uniforms: { uPulse: { value: 1.0 } },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uPulse;
+    varying vec2 vUv;
+    void main() {
+      // vUv.y: 1 = nose, 0 = far tail; vUv.x: across width
+      float along = clamp(vUv.y, 0.0, 1.0);
+      float across = abs(vUv.x - 0.5) * 2.0;
+      float widthProfile = mix(0.08, 1.0, pow(along, 0.65));
+      float core = exp(-pow(across / max(widthProfile * 0.45, 0.02), 2.0));
+      float halo = exp(-pow(across / max(widthProfile * 0.95, 0.05), 2.0));
+      float tailFade = pow(along, 2.2);
+      float noseHot = smoothstep(0.84, 1.0, along);
+      vec3 col = mix(vec3(1.0, 0.28, 0.03), vec3(1.0, 0.82, 0.35), along);
+      col = mix(col, vec3(1.0, 1.0, 0.96), noseHot * 0.9 + core * along * 0.5);
+      float alpha = (core * 1.2 + halo * 0.55) * tailFade * uPulse;
+      if (alpha < 0.01) discard;
+      gl_FragColor = vec4(col * (1.2 + noseHot * 1.4), clamp(alpha, 0.0, 1.0));
+    }
+  `
+});
+
+const meteorStreaks = [];
+for (const ev of METEOR_EVENTS) {
+  // Crossed billboard ribbons so the plasma streak looks volumetric from any angle.
+  const ribbonGeo1 = new THREE.PlaneGeometry(0.055, 0.42);
+  ribbonGeo1.rotateX(Math.PI / 2); // uv.y=1 at +Z (nose), uv.y=0 at -Z (tail)
+  ribbonGeo1.translate(0, 0, -0.21);
+  const ribbonGeo2 = ribbonGeo1.clone();
+  ribbonGeo2.rotateZ(Math.PI / 2);
+  const grp = new THREE.Group();
+  grp.add(new THREE.Mesh(ribbonGeo1, meteorStreakMat), new THREE.Mesh(ribbonGeo2, meteorStreakMat));
+  // Bright white-hot plasma head.
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.017, 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  grp.add(head);
+  grp.visible = false;
+  meteorsGroup.add(grp);
+  meteorStreaks.push({ ev, grp });
+}
+
+// 3c. Ballistic molten ejecta sparks arcing above the curved Moon surface!
+const SPARKS_PER_IMPACT = 44;
+const TOTAL_SPARKS = NUM_METEORS * SPARKS_PER_IMPACT;
+const sparkPositions = new Float32Array(TOTAL_SPARKS * 3);
+const sparkColors = new Float32Array(TOTAL_SPARKS * 3);
+const sparkSizes = new Float32Array(TOTAL_SPARKS);
+const sparkMeta = [];
+
+function seededRand(s) {
+  const x = Math.sin(s * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+for (let i = 0; i < NUM_METEORS; i++) {
+  const ev = METEOR_EVENTS[i];
+  const center = moonLatLonToVec3(ev.lat, ev.lon, 1.0).normalize();
+  const refUp = Math.abs(center.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+  const t1 = new THREE.Vector3().crossVectors(refUp, center).normalize();
+  const t2 = new THREE.Vector3().crossVectors(center, t1).normalize();
+  for (let j = 0; j < SPARKS_PER_IMPACT; j++) {
+    const s = ev.seed * 100.0 + j * 3.17;
+    const angle = seededRand(s) * Math.PI * 2.0;
+    const speedT = (0.14 + 0.42 * seededRand(s + 1.1)) * (ev.size / 0.10);
+    const speedUp = (0.18 + 0.45 * seededRand(s + 2.3)) * (ev.size / 0.10);
+    const life = 0.28 + 0.34 * seededRand(s + 3.7);
+    const dirT = t1.clone().multiplyScalar(Math.cos(angle)).addScaledVector(t2, Math.sin(angle));
+    sparkMeta.push({ impactIdx: i, center, dirT, speedT, speedUp, life });
+  }
+}
+
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPositions, 3));
+sparkGeo.setAttribute("color", new THREE.BufferAttribute(sparkColors, 3));
+sparkGeo.setAttribute("aSize", new THREE.BufferAttribute(sparkSizes, 1));
+
+const sparkMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexColors: true,
+  vertexShader: `
+    attribute float aSize;
+    varying vec3 vColor;
+    void main() {
+      vColor = color;
+      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = aSize * (260.0 / max(-mvPos.z, 1.0));
+      gl_Position = projectionMatrix * mvPos;
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vColor;
+    void main() {
+      float d = length(gl_PointCoord - vec2(0.5)) * 2.0;
+      if (d > 1.0) discard;
+      float glow = exp(-d * d * 3.8);
+      gl_FragColor = vec4(vColor * 1.4, glow);
+    }
+  `
+});
+const ejectaSparks = new THREE.Points(sparkGeo, sparkMat);
+meteorsGroup.add(ejectaSparks);
+
+function updateMeteorsAnimation(u) {
+  impactUniforms.uTime.value = u;
+  const radius = effectiveDiameterMm() / 2.0;
+  impactLight.distance = radius * 1.55;
+
+  let strongestFlash = 0.0;
+  let flashPos = null;
+  const ages = impactUniforms.uImpactAge.value;
+
+  for (let i = 0; i < NUM_METEORS; i++) {
+    const ev = METEOR_EVENTS[i];
+    const streak = meteorStreaks[i].grp;
+    const localU = ((u - ev.phase) % 1.0 + 1.0) % 1.0;
+    const impactPos = moonLatLonToVec3(ev.lat, ev.lon, 1.0);
+
+    // 0.00..0.14: fast hypervelocity entry streak; 0.14..0.92: explosion + cooling magma crater
+    if (localU < 0.14) {
+      const p = localU / 0.14;
+      const startPos = moonLatLonToVec3(ev.lat - ev.dirLat * 1.35, ev.lon - ev.dirLon * 1.35, 1.72);
+      const cur = startPos.clone().lerp(impactPos, p);
+      streak.visible = true;
+      streak.position.copy(cur);
+      streak.lookAt(impactPos);
+      ages[i] = -1.0;
+    } else if (localU < 0.92) {
+      const age = (localU - 0.14) / 0.78;
+      streak.visible = false;
+      ages[i] = age;
+      const flash = Math.exp(-age * 16.0);
+      if (flash > strongestFlash) {
+        strongestFlash = flash;
+        flashPos = impactPos;
+      }
+    } else {
+      streak.visible = false;
+      ages[i] = -1.0;
+    }
+  }
+
+  if (flashPos && strongestFlash > 0.02) {
+    impactLight.position.copy(flashPos).multiplyScalar(1.16);
+    impactLight.intensity = strongestFlash * 5.5;
+  } else {
+    impactLight.intensity = 0.0;
+  }
+
+  // Update ballistic sparks arcing out from every active impact!
+  const posAttr = sparkGeo.getAttribute("position");
+  const colAttr = sparkGeo.getAttribute("color");
+  const sizeAttr = sparkGeo.getAttribute("aSize");
+  const gravity = 1.65;
+  for (let k = 0; k < TOTAL_SPARKS; k++) {
+    const sm = sparkMeta[k];
+    const age = ages[sm.impactIdx];
+    if (age >= 0.0 && age < sm.life) {
+      const t = age / sm.life;
+      const alt = Math.max(0.0, sm.speedUp * t - 0.5 * gravity * t * t * sm.life);
+      const distT = sm.speedT * Math.pow(t, 0.85);
+      // Wrap spark cleanly around curved sphere + ballistic altitude!
+      const px = sm.center.x + sm.dirT.x * distT;
+      const py = sm.center.y + sm.dirT.y * distT;
+      const pz = sm.center.z + sm.dirT.z * distT;
+      const invLen = 1.0 / Math.max(Math.hypot(px, py, pz), 1e-6);
+      const rSpark = 1.005 + alt * 0.48;
+      posAttr.setXYZ(k, px * invLen * rSpark, py * invLen * rSpark, pz * invLen * rSpark);
+      // Cool from white-gold -> bright orange -> deep red ember
+      const fade = 1.0 - t;
+      colAttr.setXYZ(k, 1.0 * fade, (0.30 + 0.68 * fade * fade) * fade, 0.15 * fade * fade * fade);
+      sizeAttr.setX(k, 5.5 * (0.4 + 0.8 * fade));
+    } else {
+      posAttr.setXYZ(k, 0, 0, 0);
+      sizeAttr.setX(k, 0.0);
+    }
+  }
+  posAttr.needsUpdate = true;
+  colAttr.needsUpdate = true;
+  sizeAttr.needsUpdate = true;
+}
+
+// --- 4. Real NASA Apollo Landing Site Beacons & Orbital Scanner -----------
+const apolloGroup = new THREE.Group();
+apolloGroup.visible = false;
+animPropsGroup.add(apolloGroup);
+
+const APOLLO_SITES = [
+  { name: "Apollo 11", lat:   0.67, lon:  23.47, phase: 0.00 },
+  { name: "Apollo 12", lat:  -3.01, lon: -23.42, phase: 0.17 },
+  { name: "Apollo 14", lat:  -3.65, lon: -17.47, phase: 0.33 },
+  { name: "Apollo 15", lat:  26.13, lon:   3.63, phase: 0.50 },
+  { name: "Apollo 16", lat:  -8.97, lon:  15.50, phase: 0.67 },
+  { name: "Apollo 17", lat:  20.19, lon:  30.77, phase: 0.83 }
+];
+const apolloBeacons = [];
+for (const site of APOLLO_SITES) {
+  const anchor = new THREE.Group();
+  const pos = moonLatLonToVec3(site.lat, site.lon, 1.0);
+  const northDir = moonLatLonToVec3(site.lat + 1.0, site.lon, 1.0).sub(pos);
+  orientTangentObject(anchor, pos, northDir, 0.006);
+
+  const dot = new THREE.Mesh(
+    new THREE.CircleGeometry(0.024, 16),
+    new THREE.MeshBasicMaterial({ color: 0xffdf5d, side: THREE.DoubleSide })
+  );
+  dot.rotation.x = -Math.PI / 2;
+
+  const pulseMat = new THREE.MeshBasicMaterial({
+    color: 0x38f8ff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide
+  });
+  const pulseRing = new THREE.Mesh(new THREE.RingGeometry(0.045, 0.064, 24), pulseMat);
+  pulseRing.rotation.x = -Math.PI / 2;
+
+  anchor.add(dot, pulseRing);
+  apolloGroup.add(anchor);
+  apolloBeacons.push({ site, pulseRing, pulseMat });
+}
+
+const scannerRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.015, 0.011, 10, 72),
+  new THREE.MeshBasicMaterial({ color: 0x4debff, transparent: true, opacity: 0.85 })
+);
+apolloGroup.add(scannerRing);
+
+function updateApolloAnimation(u) {
+  scannerRing.rotation.y = u * Math.PI * 2.0;
+  scannerRing.rotation.x = Math.sin(u * Math.PI * 2.0) * 0.25;
+  for (const b of apolloBeacons) {
+    const p = ((u * 3.0 + b.site.phase) % 1.0);
+    b.pulseRing.scale.setScalar(0.65 + p * 1.8);
+    b.pulseMat.opacity = (1.0 - p) * 0.95;
+  }
+}
+
+// --- 5. Crimson Singularity Black Hole Implosion (Internal Singularity) ---
+// Lives directly on moonGroup (viewer-facing) so the singularity opens dead-center
+// on the front of the 7" sphere while NASA craters spiral & collapse inward.
+const blackHoleGroup = new THREE.Group();
+blackHoleGroup.visible = false;
+moonGroup.add(blackHoleGroup);
+
+const bhLight = new THREE.PointLight(0xff2233, 0.0, 180.0, 0.0);
+blackHoleGroup.add(bhLight);
+
+// 5a. Relativistic crimson accretion vortex + final gravitational flash ring.
+const bhVortexUniforms = {
+  uTime: { value: 0.0 },
+  uHoleR: { value: 0.15 },
+  uSwirlPower: { value: 0.0 },
+  uFlashRing: { value: 0.0 },
+  uFlashRadius: { value: 0.1 }
+};
+
+const bhVortexMat = new THREE.ShaderMaterial({
+  uniforms: bhVortexUniforms,
+  transparent: true,
+  depthWrite: false,
+  side: THREE.FrontSide,
+  blending: THREE.AdditiveBlending,
+  vertexShader: `
+    varying vec3 vUnitPos;
+    void main() {
+      vUnitPos = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform float uHoleR;
+    uniform float uSwirlPower;
+    uniform float uFlashRing;
+    uniform float uFlashRadius;
+    varying vec3 vUnitPos;
+
+    float h21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+    float n2(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(h21(i), h21(i + vec2(1,0)), f.x),
+        mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x),
+        f.y
+      );
+    }
+
+    void main() {
+      vec3 p = normalize(vUnitPos);
+      // Geodesic radius across the front hemisphere facing -Z (0 at front center, 1 at limb).
+      float dRad = acos(clamp(-p.z, -1.0, 1.0));
+      float r = dRad / 1.5707963;
+      if (r > 0.98) discard;
+      float ang = atan(p.y, p.x);
+      vec2 uv = vec2(p.x, p.y);
+
+      vec3 col = vec3(0.0);
+      if (uSwirlPower > 0.01) {
+        // Relativistic photon ring hugging the pitch-black Event Horizon.
+        float photonRing = exp(-pow((r - uHoleR) / 0.042, 2.0));
+        float outerHalo = exp(-max(r - uHoleR, 0.0) * 5.0) * smoothstep(uHoleR * 0.88, uHoleR * 1.05, r);
+        // Fast logarithmic crimson plasma tendrils spiralling inward along the curved sphere.
+        float logR = log(max(r, 0.03));
+        float spiralA = ang * 4.0 - logR * 9.0 - uTime * 28.0;
+        float spiralB = ang * 7.0 - logR * 14.0 - uTime * 42.0;
+        float tendrils = 0.55 * pow(0.5 + 0.5 * sin(spiralA + n2(uv * 5.0 + uTime * 3.0) * 2.4), 2.5)
+                       + 0.45 * pow(0.5 + 0.5 * cos(spiralB), 3.0);
+        vec3 crimsonPlasma = mix(vec3(0.95, 0.05, 0.14), vec3(1.0, 0.48, 0.12), tendrils);
+        vec3 photonCol = mix(vec3(1.0, 0.25, 0.15), vec3(1.0, 0.96, 0.88), photonRing);
+
+        col += photonCol * photonRing * 1.85 * uSwirlPower;
+        col += crimsonPlasma * outerHalo * (0.45 + 1.15 * tendrils) * uSwirlPower;
+        col *= smoothstep(uHoleR * 0.80, uHoleR * 0.98, r);
+      }
+
+      if (uFlashRing > 0.01) {
+        // Final gravitational implosion snap & relativistic shockwave ring wrapping the sphere!
+        float snapRing = exp(-pow((r - uFlashRadius) / 0.055, 2.0));
+        float coreBurst = exp(-r * r / 0.012) * max(1.0 - uFlashRadius * 2.2, 0.0);
+        col += vec3(1.0, 0.72, 0.65) * snapRing * uFlashRing * 2.0;
+        col += vec3(1.0, 0.96, 0.95) * coreBurst * uFlashRing * 3.2;
+      }
+
+      // Fade cleanly before the physical limb so zero light spills off the 7" sphere.
+      col *= smoothstep(0.98, 0.82, r);
+      float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0);
+      if (alpha < 0.006) discard;
+      gl_FragColor = vec4(col, alpha);
+    }
+  `
+});
+
+// Concentric curved spherical vortex shell (hugs the physical 7" lamp with zero wall spill).
+const bhVortexMesh = new THREE.Mesh(new THREE.SphereGeometry(1.006, 48, 32), bhVortexMat);
+blackHoleGroup.add(bhVortexMesh);
+
+// 5b. 320 Spiralling lunar crust shards & crimson plasma embers sucked inward!
+const BH_PARTICLES = 320;
+const bhPartPos = new Float32Array(BH_PARTICLES * 3);
+const bhPartCol = new Float32Array(BH_PARTICLES * 3);
+const bhPartSize = new Float32Array(BH_PARTICLES);
+const bhPartMeta = [];
+for (let i = 0; i < BH_PARTICLES; i++) {
+  bhPartMeta.push({
+    angle0: seededRand(i * 4.13 + 11.0) * Math.PI * 2.0,
+    phase: seededRand(i * 7.29 + 3.0),
+    rStart: 0.42 + 0.56 * seededRand(i * 2.71 + 5.0),
+    speed: 0.75 + 0.85 * seededRand(i * 5.83 + 9.0),
+    isCrimson: seededRand(i * 9.17 + 1.0) > 0.45,
+    size: 2.8 + 4.8 * seededRand(i * 3.41 + 2.0)
+  });
+}
+const bhPartGeo = new THREE.BufferGeometry();
+bhPartGeo.setAttribute("position", new THREE.BufferAttribute(bhPartPos, 3));
+bhPartGeo.setAttribute("color", new THREE.BufferAttribute(bhPartCol, 3));
+bhPartGeo.setAttribute("aSize", new THREE.BufferAttribute(bhPartSize, 1));
+const bhDebrisPoints = new THREE.Points(bhPartGeo, sparkMat);
+blackHoleGroup.add(bhDebrisPoints);
+
+const _bhWorldQuat = new THREE.Quaternion();
+const _bhAxisLocal = new THREE.Vector3();
+
+function updateBlackHoleAnimation(u) {
+  const radius = effectiveDiameterMm() / 2.0;
+  blackHoleGroup.scale.setScalar(radius);
+  bhLight.distance = radius * 2.2;
+  bhLight.position.set(0, 0, -1.12);
+
+  // Lock singularity axis to the viewer-facing center of the 7" sphere in moonInner local space.
+  moonInner.updateMatrixWorld(true);
+  moonInner.getWorldQuaternion(_bhWorldQuat);
+  _bhAxisLocal.set(0, 0, -1).applyQuaternion(_bhWorldQuat.invert()).normalize();
+  moonUniforms.uBhAxis.value.copy(_bhAxisLocal);
+  moonUniforms.uBhActive.value = 1.0;
+  moonUniforms.uBhTime.value = u;
+
+  let cracks = 0.0, swirl = 0.0, pull = 0.0, horizon = 0.0, collapse = 0.0;
+  let ringGlow = 0.0, fade = 1.0, vortexPower = 0.0, vortexHoleR = 0.08;
+  let flashRing = 0.0, flashRadius = 0.05, debrisPower = 0.0;
+
+  if (u < 0.18) {
+    // Act 1: Singularity ignition & tectonic crimson fracture web spreading across the Moon!
+    const p = u / 0.18;
+    const ease = p * p * (3.0 - 2.0 * p);
+    cracks = ease * 0.85;
+    swirl = ease * 0.45;
+    pull = ease * 0.08;
+    horizon = ease * 0.10;
+    ringGlow = ease * 0.9;
+    vortexPower = ease * 0.55;
+    vortexHoleR = 0.05 + ease * 0.08;
+    debrisPower = ease * 0.35;
+    bhLight.intensity = ease * 3.8;
+  } else if (u < 0.58) {
+    // Act 2: Singularity tears open — NASA craters stretch, spiral & get swallowed from inside!
+    const p = (u - 0.18) / 0.40;
+    const ease = p * p * (3.0 - 2.0 * p);
+    cracks = 0.85 + 0.15 * ease;
+    swirl = 0.45 + 4.4 * Math.pow(p, 1.25);
+    pull = 0.08 + 0.62 * ease;
+    horizon = 0.10 + 0.52 * ease;
+    collapse = 0.14 * Math.pow(p, 1.6);
+    ringGlow = 0.9 + 1.45 * ease;
+    vortexPower = 0.55 + 0.75 * ease;
+    vortexHoleR = 0.13 + 0.28 * ease;
+    debrisPower = 0.35 + 0.65 * ease;
+    bhLight.intensity = 3.8 + 2.6 * Math.sin(p * Math.PI * 5.0) * 0.25 + 1.8 * ease;
+  } else if (u < 0.80) {
+    // Act 3: Catastrophic total implosion — whole Moon caves inward into the core!
+    const p = (u - 0.58) / 0.22;
+    const accel = p * p;
+    cracks = 1.0;
+    swirl = 4.85 + 3.2 * accel;
+    pull = 0.70 + 0.26 * p;
+    horizon = 0.62 + 0.65 * p;
+    collapse = 0.14 + 0.82 * Math.pow(p, 1.35);
+    ringGlow = 2.35 * (1.0 - 0.35 * p);
+    fade = Math.max(0.0, 1.0 - Math.pow(p, 2.2));
+    vortexPower = 1.30 * (1.0 - 0.55 * accel);
+    vortexHoleR = 0.41 * (1.0 - 0.82 * accel);
+    debrisPower = 1.0 - 0.4 * accel;
+    bhLight.intensity = 5.6 * (1.0 - 0.75 * accel);
+  } else if (u < 0.91) {
+    // Act 4: Final relativistic flash snap & dark void!
+    const p = (u - 0.80) / 0.11;
+    collapse = 0.96;
+    horizon = 1.6;
+    fade = 0.0;
+    vortexPower = Math.max(0.0, 0.55 * (1.0 - p * 2.5));
+    vortexHoleR = 0.06 * (1.0 - p);
+    flashRing = Math.sin(Math.min(p * 1.4, 1.0) * Math.PI) * (1.0 - p * 0.65);
+    flashRadius = 0.04 + 0.82 * Math.pow(p, 0.7);
+    debrisPower = Math.max(0.0, 0.5 * (1.0 - p * 1.8));
+    bhLight.intensity = flashRing * 4.0;
+  } else {
+    // Act 5: Seamless quantum re-materialization back to intact Moon for infinite RAM loop!
+    const p = (u - 0.91) / 0.09;
+    const ease = p * p * (3.0 - 2.0 * p);
+    cracks = (1.0 - ease) * 0.35;
+    swirl = (1.0 - ease) * 0.35;
+    horizon = 0.0;
+    collapse = (1.0 - ease) * 0.12;
+    ringGlow = (1.0 - ease) * 0.6;
+    fade = ease;
+    vortexPower = 0.0;
+    debrisPower = 0.0;
+    bhLight.intensity = (1.0 - ease) * 1.2;
+  }
+
+  moonUniforms.uBhCracks.value = cracks;
+  moonUniforms.uBhSwirl.value = swirl;
+  moonUniforms.uBhPull.value = pull;
+  moonUniforms.uBhHorizon.value = horizon;
+  moonUniforms.uBhCollapse.value = collapse;
+  moonUniforms.uBhRingGlow.value = ringGlow;
+  moonUniforms.uBhFade.value = fade;
+
+  bhVortexUniforms.uTime.value = u;
+  bhVortexUniforms.uHoleR.value = vortexHoleR;
+  bhVortexUniforms.uSwirlPower.value = vortexPower;
+  bhVortexUniforms.uFlashRing.value = flashRing;
+  bhVortexUniforms.uFlashRadius.value = flashRadius;
+  bhVortexMesh.visible = (vortexPower > 0.01 || flashRing > 0.01);
+
+  // Update spiralling crust debris & crimson plasma embers hugging the front hemisphere.
+  const posAttr = bhPartGeo.getAttribute("position");
+  const colAttr = bhPartGeo.getAttribute("color");
+  const sizeAttr = bhPartGeo.getAttribute("aSize");
+  for (let i = 0; i < BH_PARTICLES; i++) {
+    const pm = bhPartMeta[i];
+    if (debrisPower > 0.02) {
+      const cycle = ((u * 2.8 * pm.speed + pm.phase) % 1.0);
+      // Accelerate inward as particles spiral into the Event Horizon!
+      const rCur = pm.rStart * (1.0 - Math.pow(cycle, 1.55)) * (1.0 - collapse * 0.65);
+      const holeClip = vortexHoleR * 0.85;
+      if (rCur > holeClip && rCur < 0.96) {
+        const theta = pm.angle0 + Math.pow(cycle, 1.45) * 9.5 + u * 5.0;
+        const x = Math.cos(theta) * rCur;
+        const y = Math.sin(theta) * rCur;
+        const z = -Math.sqrt(Math.max(1.018 - x * x - y * y, 0.02));
+        posAttr.setXYZ(i, x, y, z);
+        const heat = Math.min(1.0, cycle * 1.4);
+        const vis = debrisPower * Math.sin(cycle * Math.PI);
+        if (pm.isCrimson) {
+          colAttr.setXYZ(i, 1.0 * vis, (0.14 + 0.55 * heat) * vis, (0.20 + 0.25 * heat) * vis);
+        } else {
+          colAttr.setXYZ(i, 1.0 * vis, (0.55 + 0.42 * heat) * vis, (0.22 + 0.65 * heat) * vis);
+        }
+        sizeAttr.setX(i, pm.size * (0.45 + 0.85 * (1.0 - cycle)));
+      } else {
+        posAttr.setXYZ(i, 0, 0, 0);
+        sizeAttr.setX(i, 0.0);
+      }
+    } else {
+      posAttr.setXYZ(i, 0, 0, 0);
+      sizeAttr.setX(i, 0.0);
+    }
+  }
+  posAttr.needsUpdate = true;
+  colAttr.needsUpdate = true;
+  sizeAttr.needsUpdate = true;
+}
+
+function hideAllAnimProps() {
+  roverGroup.visible = false;
+  ufoGroup.visible = false;
+  meteorsGroup.visible = false;
+  apolloGroup.visible = false;
+  blackHoleGroup.visible = false;
+  impactLight.intensity = 0.0;
+  bhLight.intensity = 0.0;
+  moonUniforms.uBhActive.value = 0.0;
+  moonUniforms.uBhFade.value = 1.0;
+}
+
+const refWireGeo = new THREE.SphereGeometry(1, 36, 20);
+const refWireMat = new THREE.MeshBasicMaterial({
+  color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.28, depthWrite: false
+});
+const refWireSphere = new THREE.Mesh(refWireGeo, refWireMat);
+moonGroup.add(refWireSphere);
+
+const neonWireGroup = new THREE.Group();
+neonWireGroup.visible = false;
+moonGroup.add(neonWireGroup);
+
+// Depth-only black occluder so neon wireframe back lines stay hidden behind the sphere.
+const wireOccluder = new THREE.Mesh(
+  new THREE.SphereGeometry(0.992, 48, 32),
+  new THREE.MeshBasicMaterial({ color: 0x000000, colorWrite: true, depthWrite: true })
+);
+const neonGridLines = new THREE.LineSegments(
+  new THREE.WireframeGeometry(new THREE.SphereGeometry(1.003, 36, 18)),
+  new THREE.LineBasicMaterial({ color: 0x4debff })
+);
+neonWireGroup.add(wireOccluder, neonGridLines);
+
+// Shader customization uniforms for real-world DLP projection tuning & modes.
+const moonUniforms = {
+  uContrast: { value: 1.25 },
+  uGain: { value: 1.75 },
+  uGamma: { value: 0.85 },
+  uLimbBoost: { value: 0.35 },
+  uRimFeather: { value: 0.03 },
+  uEclipseMix: { value: 0.0 },
+  uRevealActive: { value: 0.0 },
+  uRevealCoord: { value: 0.0 },
+  uRevealBand: { value: 14.0 },
+  uRevealAxis: { value: new THREE.Vector3(0, -1, 0) },
+  uBhActive: { value: 0.0 },
+  uBhAxis: { value: new THREE.Vector3(0, 0, 1) },
+  uBhTime: { value: 0.0 },
+  uBhCracks: { value: 0.0 },
+  uBhSwirl: { value: 0.0 },
+  uBhPull: { value: 0.0 },
+  uBhHorizon: { value: 0.0 },
+  uBhCollapse: { value: 0.0 },
+  uBhRingGlow: { value: 0.0 },
+  uBhFade: { value: 1.0 }
+};
+
+
+// --- App State: Virtual EVM2000 Optical Model -----------------------------
+let projectorConfig = { width: 640, height: 360, throw_ratio: 1.6, vertical_offset_pct: 100.0 };
+let projectorMode = false;
+let moonMeshes = [];
+let moonSourceRadius = 0.0889;
+let originalAlbedoMap = null;
+let topographyMap = null;
+
+// Animation & Pi playback state.
+let animState = null;
+let animGeneration = 0;
+let liveSendTimer = null;
+let liveSendInFlight = false;
+let liveSendQueued = false;
+let frameCompressionEnabled = typeof CompressionStream !== "undefined";
+
+function status(text) { statusEl.textContent = text; }
+
+async function api(path, method = "GET", body) {
+  const options = { method, headers: {} };
+  if (body !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  const resp = await fetch(path, options);
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || resp.statusText);
+  return data;
+}
+
+// Build virtual EVM2000 projection model from throw ratio & vertical offset.
+function getActiveProjectionModel() {
+  const width = projectorConfig.width || 640;
+  const height = projectorConfig.height || 360;
+  const throwRatio = Math.max(0.4, Number(byId("throwRatio").value) || 1.6);
+  const vOffsetPct = Number(byId("vOffsetPct").value);
+  const vOff = Number.isFinite(vOffsetPct) ? vOffsetPct : 100.0;
+  const f = width * throwRatio;
+  const cx = width * 0.5;
+  // Positive vOffsetPct shifts the optical axis toward the bottom of the frame
+  // so the projected beam points upward (standard DLP/EVM2000 throw geometry).
+  const cy = height * (0.5 + 0.5 * (vOff / 100.0));
+  return {
+    K: [[f, 0, cx], [0, f, cy], [0, 0, 1]],
+    R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+    t: [0, 0, 0],
+    width,
+    height
+  };
+}
+
+function updateManualSummary() {
+  const r = Number(byId("manualRadius").value) || 88.9;
+  const z = Number(byId("manualDist").value) || 420;
+  const x = Number(byId("manualX").value) || 0;
+  const y = Number(byId("manualY").value) || 0;
+  byId("manualSummary").textContent =
+    `Rayon ${r.toFixed(1)} mm (Ø ${(r * 2).toFixed(1)} mm) · Dist. ${z.toFixed(0)} mm · X ${x.toFixed(0)} mm · Y ${y.toFixed(0)} mm`;
+}
+
+function effectiveDiameterMm() {
+  const r = Math.max(10, Number(byId("manualRadius").value) || 88.9);
+  return r * 2.0;
+}
+
+function effectiveCenter() {
+  const cal = getActiveProjectionModel();
+  const z = Math.max(80, Number(byId("manualDist").value) || 420);
+  const x = Number(byId("manualX").value) || 0;
+  const yUp = Number(byId("manualY").value) || 0;
+  // Keep Y = 0 dead-center in the projected beam regardless of vertical offset.
+  const fy = cal.K[1][1];
+  const cy = cal.K[1][2];
+  const beamCenterY = ((cal.height * 0.5 - cy) / fy) * z;
+  return new THREE.Vector3(x, beamCenterY - yUp, z);
+}
+
+function syncQuatFromOrientationSliders() {
+  const yaw = THREE.MathUtils.degToRad(Number(byId("moonYaw").value) || 0);
+  const pitch = THREE.MathUtils.degToRad(Number(byId("moonPitch").value) || 0);
+  const roll = THREE.MathUtils.degToRad(Number(byId("moonRoll").value) || 0);
+  moonBaseQuat.setFromEuler(_tmpEuler.set(pitch, yaw, roll, "YXZ"));
+}
+
+function syncOrientationSlidersFromQuat() {
+  _tmpEuler.setFromQuaternion(moonBaseQuat, "YXZ");
+  const yawDeg = Math.round(THREE.MathUtils.radToDeg(_tmpEuler.y));
+  const pitchDeg = Math.max(-90, Math.min(90, Math.round(THREE.MathUtils.radToDeg(_tmpEuler.x))));
+  const rollDeg = Math.round(THREE.MathUtils.radToDeg(_tmpEuler.z));
+  byId("moonYaw").value = String(yawDeg);
+  byId("moonPitch").value = String(pitchDeg);
+  byId("moonRoll").value = String(rollDeg);
+  byId("yawVal").textContent = `${yawDeg}°`;
+  byId("pitchVal").textContent = `${pitchDeg}°`;
+  byId("rollVal").textContent = `${rollDeg}°`;
+}
+
+function updateModelCamera() {
+  const center = effectiveCenter();
+  const radius = effectiveDiameterMm() / 2.0;
+  modelCamera.position.set(center.x, center.y, center.z - radius * modelZoomScale);
+  modelCamera.lookAt(center);
+}
+
+function updateSphereTransform(spinOffsetDeg = 0) {
+  const radius = effectiveDiameterMm() / 2.0;
+  const center = effectiveCenter();
+  moonGroup.position.copy(center);
+
+  const scale = radius / Math.max(moonSourceRadius, 1e-6);
+  moonInner.scale.setScalar(scale);
+  animPropsGroup.scale.setScalar(radius);
+  refWireSphere.scale.setScalar(radius * 1.002);
+  neonWireGroup.scale.setScalar(radius);
+  alignGuideGroup.scale.setScalar(radius);
+
+  moonPivot.quaternion.copy(moonBaseQuat);
+  if (Math.abs(spinOffsetDeg) > 1e-4) {
+    _spinQuat.setFromAxisAngle(SCREEN_UP, THREE.MathUtils.degToRad(spinOffsetDeg));
+    moonPivot.quaternion.premultiply(_spinQuat);
+  }
+
+  updateManualSummary();
+  updateModelCamera();
+  updateSunLight();
+  configureProjectorCamera();
+}
+
+function updateSunLight(overrideAzDeg = null, overrideElDeg = null) {
+  const azDeg = overrideAzDeg !== null ? overrideAzDeg : Number(byId("sunAz").value);
+  const elDeg = overrideElDeg !== null ? overrideElDeg : Number(byId("sunEl").value);
+  const az = THREE.MathUtils.degToRad(azDeg);
+  const el = THREE.MathUtils.degToRad(elDeg);
+
+  const cosEl = Math.cos(el);
+  const dir = new THREE.Vector3(
+    Math.sin(az) * cosEl,
+    -Math.sin(el),
+    -Math.cos(az) * cosEl
+  ).normalize();
+
+  const center = effectiveCenter();
+  sunLight.position.copy(center).addScaledVector(dir, 1200);
+  sunLight.target.position.copy(center);
+  sunLight.target.updateMatrixWorld(true);
+}
+
+function applyAppearance({ eclipseMix = null, visualModeOverride = null } = {}) {
+  const mireOn = byId("alignMireToggle").checked;
+  const mode = visualModeOverride || byId("visualMode").value;
+  const normalStr = Number(byId("normalStrength").value);
+  const ambient = Number(byId("ambientLevel").value);
+  const contrast = Number(byId("contrastLevel").value);
+  const gain = Number(byId("gainLevel").value);
+  const limb = Number(byId("limbBoost").value);
+  const rim = Number(byId("rimFeather").value);
+
+  byId("sunAzVal").textContent = `${Number(byId("sunAz").value).toFixed(0)}°`;
+  byId("sunElVal").textContent = `${Number(byId("sunEl").value).toFixed(0)}°`;
+  byId("normalVal").textContent = normalStr.toFixed(2);
+  byId("ambientVal").textContent = ambient.toFixed(2);
+  byId("contrastVal").textContent = contrast.toFixed(2);
+  byId("gainVal").textContent = gain.toFixed(2);
+  byId("limbVal").textContent = `${Math.round(limb * 100)}%`;
+  byId("rimVal").textContent = `${Math.round(rim * 100)}%`;
+  byId("yawVal").textContent = `${Number(byId("moonYaw").value).toFixed(0)}°`;
+  byId("pitchVal").textContent = `${Number(byId("moonPitch").value).toFixed(0)}°`;
+  byId("rollVal").textContent = `${Number(byId("moonRoll").value).toFixed(0)}°`;
+
+  const isHighVis = (mode === "highvis");
+  ambientLight.intensity = (isHighVis ? Math.max(ambient, 0.45) : ambient) * 3.5;
+  sunLight.intensity = isHighVis ? 6.2 : 4.8;
+  moonUniforms.uContrast.value = isHighVis ? Math.max(contrast, 1.35) : contrast;
+  moonUniforms.uGain.value = isHighVis ? gain * 1.3 : gain;
+  moonUniforms.uGamma.value = isHighVis ? 0.72 : 0.86;
+  moonUniforms.uLimbBoost.value = isHighVis ? Math.max(limb, 0.55) : limb;
+  moonUniforms.uRimFeather.value = rim;
+  moonUniforms.uEclipseMix.value = eclipseMix !== null
+    ? eclipseMix
+    : (mode === "eclipse" ? 1.0 : 0.0);
+
+  const isWireOnly = (mode === "wireframe");
+  alignGuideGroup.visible = mireOn;
+  moonPivot.visible = !mireOn && !isWireOnly;
+  neonWireGroup.visible = !mireOn && (isWireOnly || moonUniforms.uRevealActive.value > 0.5);
+  refWireSphere.visible = !mireOn;
+
+  const effNormal = isHighVis ? Math.max(normalStr, 1.8) : normalStr;
+  for (const mesh of moonMeshes) {
+    const mat = mesh.material;
+    if (!mat) continue;
+    if (mat.normalScale) mat.normalScale.set(effNormal, effNormal);
+    const desiredMap = (mode === "topography" && topographyMap) ? topographyMap : originalAlbedoMap;
+    if (mat.map !== desiredMap) {
+      mat.map = desiredMap;
+      mat.needsUpdate = true;
+    }
+  }
+}
+
+function patchMoonMaterial(material) {
+  material.roughness = 0.94;
+  material.metalness = 0.0;
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, moonUniforms);
+    shader.vertexShader = `uniform vec3 uRevealAxis;
+uniform float uBhActive;
+uniform vec3 uBhAxis;
+uniform float uBhSwirl;
+uniform float uBhPull;
+uniform float uBhCollapse;
+uniform float uBhTime;
+varying float vRevealCoord;
+varying vec3 vBhOrigPos;
+varying vec3 vBhCurPos;
+` + shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+  vBhOrigPos = normalize(position);
+  vBhCurPos = vBhOrigPos;
+  if (uBhActive > 0.5) {
+    float r0 = length(position);
+    vec3 ax = normalize(uBhAxis);
+    vec3 p = vBhOrigPos;
+    float d = acos(clamp(dot(p, ax), -1.0, 1.0));
+    // Gravitational spiral swirl twisting real NASA craters into the singularity!
+    float swirlAng = uBhSwirl * exp(-d * 1.85) * (1.35 / (d + 0.14));
+    float cA = cos(swirlAng);
+    float sA = sin(swirlAng);
+    p = p * cA + cross(ax, p) * sA + ax * dot(ax, p) * (1.0 - cA);
+    // Radial inward pull along the curved surface toward the singularity axis.
+    float pullAmt = clamp(uBhPull * exp(-d * 1.15), 0.0, 0.88);
+    p = normalize(mix(p, ax, pullAmt));
+    // Subtle tectonic tremor + final total inward implosion!
+    float tremor = sin(uBhTime * 110.0 + dot(vBhOrigPos, vec3(23.0, 19.0, 31.0))) * 0.008 * uBhPull;
+    float rScale = max(1.0 - uBhCollapse * (0.45 + 0.55 * smoothstep(0.0, 1.45, d)) + tremor, 0.03);
+    vBhCurPos = p;
+    transformed = p * (r0 * rScale);
+  }`
+    ).replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+  vRevealCoord = dot((modelMatrix * vec4(transformed, 1.0)).xyz, uRevealAxis);`
+    );
+    shader.fragmentShader = `uniform float uContrast;
+uniform float uGain;
+uniform float uGamma;
+uniform float uLimbBoost;
+uniform float uRimFeather;
+uniform float uEclipseMix;
+uniform float uRevealActive;
+uniform float uRevealCoord;
+uniform float uRevealBand;
+uniform float uBhActive;
+uniform vec3 uBhAxis;
+uniform float uBhTime;
+uniform float uBhCracks;
+uniform float uBhHorizon;
+uniform float uBhRingGlow;
+uniform float uBhFade;
+varying float vRevealCoord;
+varying vec3 vBhOrigPos;
+varying vec3 vBhCurPos;
+
+float bhHash31(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float bhNoise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(bhHash31(i), bhHash31(i + vec3(1,0,0)), f.x),
+        mix(bhHash31(i + vec3(0,1,0)), bhHash31(i + vec3(1,1,0)), f.x), f.y),
+    mix(mix(bhHash31(i + vec3(0,0,1)), bhHash31(i + vec3(1,0,1)), f.x),
+        mix(bhHash31(i + vec3(0,1,1)), bhHash31(i + vec3(1,1,1)), f.x), f.y),
+    f.z
+  );
+}
+float bhRidgeFbm(vec3 p) {
+  float v = 0.0;
+  float a = 0.55;
+  for (int k = 0; k < 3; k++) {
+    float n = 1.0 - abs(2.0 * bhNoise3(p) - 1.0);
+    v += a * n * n;
+    p = p * 2.15 + vec3(7.3, 11.1, 5.7);
+    a *= 0.5;
+  }
+  return v;
+}
+` + shader.fragmentShader.replace(
+      "#include <dithering_fragment>",
+      `#include <dithering_fragment>
+  if (uEclipseMix > 0.001) {
+    float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 blood = vec3(
+      pow(clamp(lum * 1.65 + 0.08, 0.0, 1.0), 0.85),
+      pow(clamp(lum * 0.50 + 0.02, 0.0, 1.0), 1.25),
+      pow(clamp(lum * 0.15, 0.0, 1.0), 1.6)
+    );
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, blood * 1.25, uEclipseMix);
+  }
+  vec3 nView = normalize(vNormal);
+  vec3 vDir = normalize(vViewPosition);
+  float ndotv = abs(dot(nView, vDir));
+
+  // Radiometric limb boost: compensates physical cos(theta) light spreading
+  // on the curved 7-inch lamp before the outer silhouette mask.
+  float limbGain = 1.0 + uLimbBoost * pow(max(1.0 - ndotv, 0.0), 1.3) * 1.4;
+  vec3 col = max(gl_FragColor.rgb, vec3(0.0)) * uGain * limbGain;
+  // Soft highlight shoulder so sunlit highlands reach 255/255 cleanly.
+  col = col / (1.0 + 0.18 * max(col - 0.85, vec3(0.0)));
+  // Bright-preserving midtone lift (gamma < 1) + true mid-centered contrast.
+  col = pow(clamp(col, 0.0, 1.0), vec3(uGamma));
+  col = clamp((col - 0.42) * uContrast + 0.42, 0.0, 1.0);
+  gl_FragColor.rgb = col;
+
+  if (uBhActive > 0.5) {
+    vec3 ax = normalize(uBhAxis);
+    vec3 pCur = normalize(vBhCurPos);
+    float d = acos(clamp(dot(pCur, ax), -1.0, 1.0));
+    float dOrig = acos(clamp(dot(normalize(vBhOrigPos), ax), -1.0, 1.0));
+
+    // 1) Tectonic crimson fissure network cracking outward from the core.
+    float crackReach = uBhCracks * 1.65;
+    float inZone = 1.0 - smoothstep(crackReach * 0.55, max(crackReach, 0.05), dOrig);
+    float ridge = bhRidgeFbm(vBhOrigPos * 7.5);
+    float fissure = smoothstep(0.68, 0.92, ridge) * inZone * uBhCracks;
+    float corePulse = 0.8 + 0.2 * sin(uBhTime * 36.0 - d * 10.0);
+    vec3 fissureCol = mix(vec3(1.0, 0.06, 0.12), vec3(1.0, 0.72, 0.35), smoothstep(0.78, 0.96, ridge));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.55 + fissureCol * 1.55 * corePulse, clamp(fissure, 0.0, 1.0));
+
+    // 2) Gravitational heating & relativistic crimson-gold photon ring around Event Horizon.
+    float rimDist = max(d - uBhHorizon, 0.0);
+    float heatZone = exp(-rimDist * 4.8) * uBhRingGlow;
+    float photonEdge = exp(-pow((d - uBhHorizon) / 0.055, 2.0)) * uBhRingGlow;
+    vec3 redShiftCol = mix(vec3(0.95, 0.06, 0.14), vec3(1.0, 0.62, 0.22), clamp(heatZone, 0.0, 1.0));
+    gl_FragColor.rgb += redShiftCol * heatZone * 0.85 + vec3(1.0, 0.92, 0.78) * photonEdge * 1.25;
+
+    // 3) Pitch-black Event Horizon void eating the Moon from inside!
+    float horizonCut = smoothstep(uBhHorizon - 0.035, uBhHorizon + 0.025, d);
+    gl_FragColor.rgb *= horizonCut * uBhFade;
+  }
+
+  if (uRimFeather > 0.001) {
+    float mask = smoothstep(0.0, uRimFeather * 2.2, ndotv);
+    gl_FragColor.rgb *= mask;
+  }
+  if (uRevealActive > 0.5) {
+    if (vRevealCoord > uRevealCoord + uRevealBand * 0.5) discard;
+    float glow = 1.0 - smoothstep(0.0, uRevealBand, abs(vRevealCoord - uRevealCoord));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.35, 0.95, 1.0), glow * 0.85);
+  }`
+    );
+  };
+  material.needsUpdate = true;
+}
+
+
+// --- Load Blender Moon GLB + Topography Map -------------------------------
+async function loadMoonAssets() {
+  const listing = await api("/api/moon/assets");
+  const modelInfo = (listing.models || [])[0];
+  if (!modelInfo) {
+    throw new Error("Aucun fichier .glb trouvé dans assets/moon/ — lancez scripts/build_moon_blender.py");
+  }
+  const topoInfo = (listing.textures || []).find(t => t.name.toLowerCase().includes("topography"));
+  if (topoInfo) {
+    const texLoader = new THREE.TextureLoader();
+    topographyMap = await new Promise((resolve, reject) =>
+      texLoader.load(topoInfo.url, tex => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.flipY = false;
+        resolve(tex);
+      }, undefined, reject)
+    );
+  }
+  const gltfLoader = new GLTFLoader();
+  const gltf = await new Promise((resolve, reject) =>
+    gltfLoader.load(modelInfo.url, resolve, undefined, reject)
+  );
+  while (moonInner.children.length > 0) moonInner.remove(moonInner.children[0]);
+  moonMeshes = [];
+  originalAlbedoMap = null;
+
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  const extRadius = Math.max(size.x, size.y, size.z) / 2.0;
+  moonSourceRadius = extRadius > 1e-6 ? extRadius : 0.0889;
+
+  gltf.scene.traverse(obj => {
+    if (obj.isMesh) {
+      moonMeshes.push(obj);
+      if (obj.material) {
+        if (!originalAlbedoMap && obj.material.map) originalAlbedoMap = obj.material.map;
+        patchMoonMaterial(obj.material);
+      }
+    }
+  });
+  moonInner.add(gltf.scene);
+  updateSphereTransform();
+  applyAppearance();
+}
+
+// --- Persistence (/api/moon/alignment) ------------------------------------
+async function saveAlignment() {
+  try {
+    const c = effectiveCenter();
+    const payload = {
+      mode: "manual",
+      manual: {
+        radius_mm: Number(byId("manualRadius").value) || 88.9,
+        distance_mm: Number(byId("manualDist").value) || 420,
+        x_mm: Number(byId("manualX").value) || 0,
+        y_mm: Number(byId("manualY").value) || 0,
+        throw_ratio: Number(byId("throwRatio").value) || 1.6,
+        vertical_offset_pct: Number(byId("vOffsetPct").value)
+      },
+      center_mm: [c.x, c.y, c.z],
+      diameter_mm: effectiveDiameterMm(),
+      orientation_deg: [
+        Number(byId("moonYaw").value) || 0,
+        Number(byId("moonPitch").value) || 0,
+        Number(byId("moonRoll").value) || 0
+      ],
+      visual_mode: byId("visualMode").value,
+      sun_az: Number(byId("sunAz").value),
+      sun_el: Number(byId("sunEl").value),
+      normal_strength: Number(byId("normalStrength").value),
+      ambient: Number(byId("ambientLevel").value),
+      contrast: Number(byId("contrastLevel").value),
+      gain: Number(byId("gainLevel").value),
+      limb_boost: Number(byId("limbBoost").value),
+      rim_feather: Number(byId("rimFeather").value),
+      led_power_pct: Number(byId("ledPower").value),
+      anim_rotate: byId("animRotate").checked,
+      anim_rot_speed: Number(byId("animRotSpeed").value)
+    };
+    await api("/api/moon/alignment", "POST", payload);
+    status("Position et réglages Lune sauvegardés.");
+  } catch (err) {
+    status("Échec de la sauvegarde : " + err.message);
+  }
+}
+
+function setPairedValue(numId, rangeId, value) {
+  const v = Number(value);
+  if (!Number.isFinite(v)) return;
+  byId(numId).value = String(v);
+  const rEl = byId(rangeId);
+  if (rEl) {
+    const clamped = Math.max(Number(rEl.min), Math.min(Number(rEl.max), v));
+    rEl.value = String(clamped);
+  }
+}
+
+async function restoreSavedAlignment() {
+  try {
+    const resp = await api("/api/moon/alignment");
+    if (!resp.available || !resp.alignment) return false;
+    const a = resp.alignment;
+    if (a.manual && typeof a.manual === "object") {
+      if (a.manual.radius_mm != null) setPairedValue("manualRadius", "manualRadiusRange", a.manual.radius_mm);
+      if (a.manual.distance_mm != null) setPairedValue("manualDist", "manualDistRange", a.manual.distance_mm);
+      if (a.manual.x_mm != null) setPairedValue("manualX", "manualXRange", a.manual.x_mm);
+      if (a.manual.y_mm != null) setPairedValue("manualY", "manualYRange", a.manual.y_mm);
+      if (a.manual.throw_ratio != null) setPairedValue("throwRatio", "throwRatioRange", a.manual.throw_ratio);
+      if (a.manual.vertical_offset_pct != null) setPairedValue("vOffsetPct", "vOffsetRange", a.manual.vertical_offset_pct);
+    }
+    if (Array.isArray(a.orientation_deg) && a.orientation_deg.length === 3) {
+      byId("moonYaw").value = a.orientation_deg[0];
+      byId("moonPitch").value = a.orientation_deg[1];
+      byId("moonRoll").value = a.orientation_deg[2];
+      syncQuatFromOrientationSliders();
+    }
+    if (a.visual_mode) byId("visualMode").value = a.visual_mode;
+    if (a.sun_az != null) byId("sunAz").value = a.sun_az;
+    if (a.sun_el != null) byId("sunEl").value = a.sun_el;
+    if (a.normal_strength != null) byId("normalStrength").value = a.normal_strength;
+    if (a.ambient != null) byId("ambientLevel").value = a.ambient;
+    if (a.contrast != null) byId("contrastLevel").value = a.contrast;
+    if (a.gain != null) byId("gainLevel").value = a.gain;
+    if (a.limb_boost != null) byId("limbBoost").value = a.limb_boost;
+    if (a.rim_feather != null) byId("rimFeather").value = a.rim_feather;
+    if (a.led_power_pct != null) {
+      byId("ledPower").value = String(a.led_power_pct);
+      byId("ledPowerVal").textContent = `${Math.round(a.led_power_pct)}%`;
+    }
+    if (typeof a.anim_rotate === "boolean") byId("animRotate").checked = a.anim_rotate;
+    if (a.anim_rot_speed != null) byId("animRotSpeed").value = String(a.anim_rot_speed);
+    updateSphereTransform();
+    applyAppearance();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// --- Projector Camera & 3D Frustum Visualizer -----------------------------
+function updateProjectorFrustumVisual(cal, reachDist) {
+  const fx = cal.K[0][0], fy = cal.K[1][1], cx = cal.K[0][2], cy = cal.K[1][2];
+  const w = cal.width, h = cal.height;
+  const nearD = 20.0;
+  const farD = Math.max(reachDist, 120.0);
+  // 4 image corners in Three.js camera-local space (+X right, +Y up, -Z forward).
+  function cornerAt(u, v, zDepth) {
+    const xCv = ((u - cx) / fx) * zDepth;
+    const yCv = ((v - cy) / fy) * zDepth;
+    return [xCv, -yCv, -zDepth];
+  }
+  const nTL = cornerAt(0, 0, nearD);
+  const nTR = cornerAt(w, 0, nearD);
+  const nBR = cornerAt(w, h, nearD);
+  const nBL = cornerAt(0, h, nearD);
+  const fTL = cornerAt(0, 0, farD);
+  const fTR = cornerAt(w, 0, farD);
+  const fBR = cornerAt(w, h, farD);
+  const fBL = cornerAt(0, h, farD);
+  const segs = [
+    nTL, fTL, nTR, fTR, nBR, fBR, nBL, fBL,
+    nTL, nTR, nTR, nBR, nBR, nBL, nBL, nTL,
+    fTL, fTR, fTR, fBR, fBR, fBL, fBL, fTL
+  ];
+  const attr = frustumGeo.getAttribute("position");
+  for (let i = 0; i < segs.length; i++) {
+    attr.setXYZ(i, segs[i][0], segs[i][1], segs[i][2]);
+  }
+  attr.needsUpdate = true;
+}
+
+function configureProjectorCamera() {
+  const cal = getActiveProjectionModel();
+  const { K, R, t, width, height } = cal;
+  const cvWorldToProjector = new THREE.Matrix4().set(
+    R[0][0], R[0][1], R[0][2], t[0],
+    R[1][0], R[1][1], R[1][2], t[1],
+    R[2][0], R[2][1], R[2][2], t[2],
+    0, 0, 0, 1
+  );
+  const cvToThreeCamera = new THREE.Matrix4().set(
+    1, 0, 0, 0,
+    0, -1, 0, 0,
+    0, 0, -1, 0,
+    0, 0, 0, 1
+  );
+  const worldToThreeCamera = cvToThreeCamera.multiply(cvWorldToProjector);
+  const cameraWorld = worldToThreeCamera.invert();
+  cameraWorld.decompose(projectorCamera.position, projectorCamera.quaternion, projectorCamera.scale);
+  projectorCamera.updateMatrixWorld(true);
+
+  const center = effectiveCenter();
+  const radius = effectiveDiameterMm() / 2.0;
+  const dist = Math.max(center.distanceTo(projectorCamera.position), radius * 1.2);
+  const near = Math.max((dist - radius) * 0.25, 1.0);
+  const far = Math.max((dist + radius) * 3.0, near * 2.0);
+  projectorCamera.near = near;
+  projectorCamera.far = far;
+  projectorCamera.projectionMatrix.set(
+    2 * K[0][0] / width, 0, 1 - 2 * K[0][2] / width, 0,
+    0, 2 * K[1][1] / height, 2 * K[1][2] / height - 1, 0,
+    0, 0, -(far + near) / (far - near), -2 * far * near / (far - near),
+    0, 0, -1, 0
+  );
+  projectorCamera.projectionMatrixInverse.copy(projectorCamera.projectionMatrix).invert();
+  projectorCamera.updateMatrixWorld(true);
+
+  projectorVisual.position.copy(projectorCamera.position);
+  projectorVisual.quaternion.copy(projectorCamera.quaternion);
+  updateProjectorFrustumVisual(cal, dist + radius * 0.5);
+  byId("projectorLabel").textContent = `Image projetée (EVM2000 ${width}×${height})`;
+}
+
+// --- Framing: Behind-the-Projector View & Three-Pane Rendering ------------
+function frameBehindProjector() {
+  configureProjectorCamera();
+  const center = effectiveCenter();
+  const radius = effectiveDiameterMm() / 2.0;
+  const projPos = projectorCamera.position.clone();
+  // Direction from projector toward sphere center.
+  const fwd = center.clone().sub(projPos);
+  const dist = Math.max(fwd.length(), radius * 2.0);
+  fwd.normalize();
+  // Camera sits directly behind & slightly above the projector, looking past it at the sphere.
+  const backOffset = Math.max(220, dist * 0.45);
+  const upOffset = Math.max(95, radius * 1.15);
+  orbitControls.target.copy(center);
+  orbitCamera.position.copy(projPos)
+    .addScaledVector(fwd, -backOffset)
+    .addScaledVector(SCREEN_UP, upOffset);
+  orbitControls.update();
+}
+
+function frameViews() {
+  frameBehindProjector();
+  modelZoomScale = 3.1;
+  updateModelCamera();
+}
+
+function resize() {
+  const w = host.clientWidth;
+  const h = host.clientHeight;
+  renderer.setSize(w, h);
+  const vw = projectorMode ? w : Math.floor(w / 3);
+  const aspect = Math.max(vw, 1) / Math.max(h, 1);
+  orbitCamera.aspect = aspect;
+  orbitCamera.updateProjectionMatrix();
+  modelCamera.aspect = aspect;
+  modelCamera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(host);
+
+function renderProjectorIntoCurrentTarget() {
+  const prevGrid = grid.visible;
+  const prevAxes = axes.visible;
+  const prevProjVis = projectorVisual.visible;
+  const prevRefWire = refWireSphere.visible;
+  const prevBg = scene.background;
+
+  grid.visible = false;
+  axes.visible = false;
+  projectorVisual.visible = false;
+  refWireSphere.visible = false;
+  scene.background = new THREE.Color(0x000000);
+  try {
+    renderer.render(scene, projectorCamera);
+  } finally {
+    grid.visible = prevGrid;
+    axes.visible = prevAxes;
+    projectorVisual.visible = prevProjVis;
+    refWireSphere.visible = prevRefWire;
+    scene.background = prevBg;
+  }
+}
+
+function renderProjectorPane(x, y, width, height) {
+  const cal = getActiveProjectionModel();
+  const aspect = cal.width / cal.height;
+  let vw = width;
+  let vh = Math.round(width / aspect);
+  if (vh > height) {
+    vh = height;
+    vw = Math.round(height * aspect);
+  }
+  const vx = x + Math.floor((width - vw) / 2);
+  const vy = y + Math.floor((height - vh) / 2);
+  if (!projectorMode) {
+    const frame = byId("projectorFrame");
+    frame.style.display = "block";
+    frame.style.left = `${vx}px`;
+    frame.style.top = `${host.clientHeight - vy - vh}px`;
+    frame.style.width = `${vw}px`;
+    frame.style.height = `${vh}px`;
+  }
+  renderer.setScissorTest(true);
+  renderer.setScissor(x, y, width, height);
+  renderer.setViewport(x, y, width, height);
+  renderer.setClearColor(0x000000, 1);
+  renderer.clear(true, true, true);
+  renderer.setViewport(vx, vy, vw, vh);
+  renderer.setScissor(vx, vy, vw, vh);
+  renderProjectorIntoCurrentTarget();
+}
+
+function renderModelPane(x, y, width, height) {
+  const prevGrid = grid.visible;
+  const prevAxes = axes.visible;
+  const prevProjVis = projectorVisual.visible;
+  const prevRefWire = refWireSphere.visible;
+  const prevBg = scene.background;
+
+  grid.visible = false;
+  axes.visible = false;
+  projectorVisual.visible = false;
+  refWireSphere.visible = false;
+  scene.background = new THREE.Color(0x030508);
+  renderer.setScissorTest(true);
+  renderer.setScissor(x, y, width, height);
+  renderer.setViewport(x, y, width, height);
+  renderer.setClearColor(0x030508, 1);
+  renderer.clear(true, true, true);
+  try {
+    renderer.render(scene, modelCamera);
+  } finally {
+    grid.visible = prevGrid;
+    axes.visible = prevAxes;
+    projectorVisual.visible = prevProjVis;
+    refWireSphere.visible = prevRefWire;
+    scene.background = prevBg;
+  }
+}
+
+// --- Animation Evaluation (t in [0, 1]) -----------------------------------
+let liveSpinDeg = 0.0;
+let liveSceneDirty = true;
+
+function markLiveDirty() { liveSceneDirty = true; }
+
+function foldLiveSpinIntoBase() {
+  if (Math.abs(liveSpinDeg) > 1e-4) {
+    _spinQuat.setFromAxisAngle(SCREEN_UP, THREE.MathUtils.degToRad(liveSpinDeg));
+    moonBaseQuat.premultiply(_spinQuat).normalize();
+    liveSpinDeg = 0.0;
+    syncOrientationSlidersFromQuat();
+  }
+}
+
+function applyAnimationProgress(preset, u, spinOverrideDeg = null) {
+  const baseAz = Number(byId("sunAz").value);
+  const baseEl = Number(byId("sunEl").value);
+  const duration = Math.max(2, Number(byId("animDuration").value) || 24);
+  const rotEnabled = byId("animRotate").checked;
+  const rotSpeed = Number(byId("animRotSpeed").value) || 0;
+  const extraSpinDeg = spinOverrideDeg !== null
+    ? spinOverrideDeg
+    : (rotEnabled ? rotSpeed * u * duration : 0.0);
+
+  moonUniforms.uRevealActive.value = 0.0;
+  hideAllAnimProps();
+
+  if (preset === "none") {
+    updateSphereTransform(extraSpinDeg);
+    applyAppearance();
+  } else if (preset === "rover") {
+    roverGroup.visible = true;
+    updateSphereTransform(extraSpinDeg);
+    applyAppearance();
+    updateRoverAnimation(u);
+  } else if (preset === "blackhole") {
+    blackHoleGroup.visible = true;
+    updateSphereTransform(extraSpinDeg);
+    applyAppearance();
+    updateBlackHoleAnimation(u);
+  } else if (preset === "ufo") {
+    ufoGroup.visible = true;
+    updateSphereTransform(extraSpinDeg);
+    applyAppearance();
+    updateUfoAnimation(u);
+  } else if (preset === "meteors") {
+    meteorsGroup.visible = true;
+    updateSphereTransform(extraSpinDeg);
+    applyAppearance();
+    updateMeteorsAnimation(u);
+  } else if (preset === "apollo") {
+    apolloGroup.visible = true;
+    updateSphereTransform(rotEnabled ? extraSpinDeg : Math.sin(u * Math.PI * 2.0) * 18.0);
+    applyAppearance();
+    updateApolloAnimation(u);
+  } else if (preset === "phases") {
+    const az = baseAz + u * 360.0;
+    const el = baseEl + Math.sin(u * Math.PI * 2.0) * 12.0;
+    updateSphereTransform(extraSpinDeg);
+    updateSunLight(az, el);
+    applyAppearance();
+  } else if (preset === "spin") {
+    updateSphereTransform(rotEnabled ? extraSpinDeg : u * 360.0);
+    applyAppearance();
+  } else if (preset === "eclipse") {
+    const mix = 0.5 - 0.5 * Math.cos(u * Math.PI * 2.0);
+    updateSphereTransform(rotEnabled ? extraSpinDeg : u * 30.0);
+    updateSunLight(baseAz + mix * 25.0, baseEl);
+    applyAppearance({ eclipseMix: mix, visualModeOverride: "realistic" });
+  } else if (preset === "showcase") {
+    const selectedMode = byId("visualMode").value;
+    const baseMode = selectedMode === "wireframe" ? "realistic" : selectedMode;
+    if (u < 0.18) {
+      const p = u / 0.18;
+      const center = effectiveCenter();
+      const radius = effectiveDiameterMm() / 2.0;
+      const axis = new THREE.Vector3(0, -1, 0);
+      moonUniforms.uRevealAxis.value.copy(axis);
+      moonUniforms.uRevealActive.value = 1.0;
+      moonUniforms.uRevealBand.value = radius * 0.18;
+      const startCoord = center.dot(axis) - radius * 1.15;
+      const endCoord = center.dot(axis) + radius * 1.15;
+      moonUniforms.uRevealCoord.value = startCoord + p * (endCoord - startCoord);
+      updateSphereTransform(0);
+      applyAppearance({ visualModeOverride: baseMode });
+    } else {
+      const p = (u - 0.18) / 0.82;
+      const spinSpan = rotEnabled ? (rotSpeed * duration * 0.82) : 360.0;
+      const eased = p * p * (3.0 - 2.0 * p);
+      updateSphereTransform(eased * spinSpan);
+      applyAppearance({ visualModeOverride: baseMode });
+    }
+  }
+}
+
+function resetVisualAfterAnim() {
+  foldLiveSpinIntoBase();
+  moonUniforms.uRevealActive.value = 0.0;
+  hideAllAnimProps();
+  updateSphereTransform(0);
+  applyAppearance();
+}
+
+// --- Offscreen Projector Frame Capture & Pi Transmission ------------------
+let offscreenTarget = null;
+let offscreenSize = "";
+let offscreenRgba = null;
+let offscreenRgb = null;
+
+function captureProjectorRgb() {
+  const cal = getActiveProjectionModel();
+  const width = cal.width;
+  const height = cal.height;
+  const key = `${width}x${height}`;
+  if (offscreenSize !== key) {
+    if (offscreenTarget) offscreenTarget.dispose();
+    offscreenTarget = new THREE.WebGLRenderTarget(width, height, {
+      format: THREE.RGBAFormat,
+      type: THREE.UnsignedByteType,
+      depthBuffer: true
+    });
+    offscreenRgba = new Uint8Array(width * height * 4);
+    offscreenRgb = new Uint8Array(width * height * 3);
+    offscreenSize = key;
+  }
+  const prevTarget = renderer.getRenderTarget();
+  const prevViewport = renderer.getViewport(new THREE.Vector4());
+  const prevScissor = renderer.getScissor(new THREE.Vector4());
+  const prevScissorTest = renderer.getScissorTest();
+  const prevClearColor = renderer.getClearColor(new THREE.Color()).clone();
+  const prevClearAlpha = renderer.getClearAlpha();
+
+  try {
+    renderer.setRenderTarget(offscreenTarget);
+    const pr = renderer.getPixelRatio();
+    renderer.setViewport(0, 0, width / pr, height / pr);
+    renderer.setScissorTest(false);
+    renderer.setClearColor(0x000000, 1);
+    renderer.clear(true, true, true);
+    renderProjectorIntoCurrentTarget();
+    renderer.readRenderTargetPixels(offscreenTarget, 0, 0, width, height, offscreenRgba);
+    for (let y = 0; y < height; y++) {
+      const srcRow = (height - 1 - y) * width * 4;
+      const dstRow = y * width * 3;
+      for (let x = 0; x < width; x++) {
+        offscreenRgb[dstRow + x * 3] = offscreenRgba[srcRow + x * 4];
+        offscreenRgb[dstRow + x * 3 + 1] = offscreenRgba[srcRow + x * 4 + 1];
+        offscreenRgb[dstRow + x * 3 + 2] = offscreenRgba[srcRow + x * 4 + 2];
+      }
+    }
+    return new Uint8Array(offscreenRgb);
+  } finally {
+    renderer.setRenderTarget(prevTarget);
+    renderer.setViewport(prevViewport);
+    renderer.setScissor(prevScissor);
+    renderer.setScissorTest(prevScissorTest);
+    renderer.setClearColor(prevClearColor, prevClearAlpha);
+  }
+}
+
+async function compressDeflate(bytes) {
+  if (!frameCompressionEnabled || typeof CompressionStream === "undefined") return null;
+  try {
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate"));
+    const buf = await new Response(stream).arrayBuffer();
+    return new Uint8Array(buf);
+  } catch {
+    frameCompressionEnabled = false;
+    return null;
+  }
+}
+
+async function transmitSingleFrame(rgbBytes) {
+  const compressed = await compressDeflate(rgbBytes);
+  const headers = { "Content-Type": "application/octet-stream" };
+  let body = rgbBytes;
+  if (compressed) {
+    headers["X-Frame-Encoding"] = "deflate";
+    body = compressed;
+  }
+  for (let attempt = 0; ; attempt++) {
+    const resp = await fetch("/api/projector/send", { method: "POST", headers, body });
+    const result = await resp.json().catch(() => ({}));
+    if (resp.status === 409 && attempt < 6) {
+      await new Promise(r => window.setTimeout(r, 6));
+      continue;
+    }
+    if (!resp.ok) throw new Error(result.error || resp.statusText);
+    return result;
+  }
+}
+
+async function sendCurrentFrame() {
+  try {
+    const res = await transmitSingleFrame(captureProjectorRgb());
+    status(`Image Lune ${res.width}×${res.height} envoyée à l'EVM2000.`);
+  } catch (err) {
+    status("Échec de l'envoi au Pi : " + err.message);
+  }
+}
+
+function triggerLiveSend() {
+  markLiveDirty();
+  if (!byId("liveSend").checked || animState) return;
+  if (liveSendInFlight) {
+    liveSendQueued = true;
+    return;
+  }
+  if (liveSendTimer !== null) return;
+  liveSendTimer = window.setTimeout(async () => {
+    liveSendTimer = null;
+    liveSendInFlight = true;
+    try {
+      await transmitSingleFrame(captureProjectorRgb());
+    } catch {
+      // Keep UI smooth during rapid slider dragging.
+    } finally {
+      liveSendInFlight = false;
+      if (liveSendQueued) {
+        liveSendQueued = false;
+        triggerLiveSend();
+      }
+    }
+  }, 55);
+}
+
+// --- Pi Animation Playback (RAM Sequence Loop or Live Stream) -------------
+function updateAnimButtons() {
+  const running = animState !== null;
+  byId("playPiAnimBtn").disabled = running;
+  byId("previewAnimBtn").disabled = running;
+  byId("stopAnimBtn").disabled = !running;
+}
+
+async function stopAnimation() {
+  animGeneration++;
+  const active = animState;
+  animState = null;
+  if (active && active.sequenceId) {
+    try {
+      await fetch(`/api/projector/sequence/${active.sequenceId}/stop`, { method: "POST" });
+      await fetch(`/api/projector/sequence/${active.sequenceId}`, { method: "DELETE" });
+    } catch {}
+  }
+  resetVisualAfterAnim();
+  byId("animInfo").className = "info";
+  byId("animInfo").textContent = "Arrêté";
+  updateAnimButtons();
+}
+
+function stepLiveAnimation(state, nowMs) {
+  const dt = Math.min(Math.max((nowMs - state.lastTick) / 1000.0, 0.0), 0.15);
+  state.lastTick = nowMs;
+
+  const curPreset = byId("animPreset").value;
+  const curDuration = Math.max(2, Number(byId("animDuration").value) || 24);
+  const rotEnabled = byId("animRotate").checked;
+  const rotSpeed = Number(byId("animRotSpeed").value) || 0;
+
+  if (curPreset !== state.preset) {
+    state.preset = curPreset;
+    state.presetStarted = nowMs;
+    markLiveDirty();
+  }
+  state.duration = curDuration;
+
+  if (rotEnabled && Math.abs(rotSpeed) > 1e-4) {
+    liveSpinDeg = (liveSpinDeg + rotSpeed * dt) % 360.0;
+    markLiveDirty();
+  }
+
+  const presetElapsed = (nowMs - state.presetStarted) / 1000.0;
+  const loop = byId("loopPlayback").checked;
+  const u = (curPreset === "none")
+    ? 0.0
+    : (loop ? ((presetElapsed % curDuration) / curDuration) : Math.min(presetElapsed / curDuration, 1.0));
+  applyAnimationProgress(curPreset, u, liveSpinDeg);
+  return { curPreset, rotEnabled, u };
+}
+
+function startPcPreview() {
+  if (animState) return;
+  const now = performance.now();
+  const preset = byId("animPreset").value;
+  const duration = Math.max(2, Number(byId("animDuration").value) || 24);
+  animGeneration++;
+  animState = {
+    mode: "preview", preset, started: now, presetStarted: now, lastTick: now,
+    duration, generation: animGeneration
+  };
+  byId("animInfo").className = "info ok";
+  byId("animInfo").textContent = "Aperçu PC actif (changement en direct)";
+  updateAnimButtons();
+}
+
+async function startPiAnimation() {
+  if (animState) return;
+  const preset = byId("animPreset").value;
+  const duration = Math.max(2, Number(byId("animDuration").value) || 24);
+  const fps = Math.max(5, Math.min(60, Number(byId("animFps").value) || 20));
+  const loop = byId("loopPlayback").checked;
+  const useRam = byId("localPlayback").checked;
+  const gen = ++animGeneration;
+
+  if (!useRam) {
+    const now = performance.now();
+    animState = {
+      mode: "stream", preset, started: now, presetStarted: now, lastTick: now,
+      duration, generation: gen
+    };
+    updateAnimButtons();
+    byId("animInfo").className = "info ok";
+    byId("animInfo").textContent = "Projection live active sur le Pi…";
+    status("Projection interactive active sur l'EVM2000 : changez d'animation ou tournez la Lune en direct !");
+    let inFlight = new Set();
+    let fpsWindowStart = performance.now();
+    let fpsWindowFrames = 0;
+    let lastSentMs = 0;
+    markLiveDirty();
+
+    try {
+      while (animState && animState.generation === gen) {
+        const frameNow = performance.now();
+        const { curPreset, rotEnabled } = stepLiveAnimation(animState, frameNow);
+        const isDynamic = (curPreset !== "none") || rotEnabled;
+        const needsSend = isDynamic || liveSceneDirty || (frameNow - lastSentMs > 1200);
+
+        if (!needsSend) {
+          await new Promise(r => window.setTimeout(r, 25));
+          continue;
+        }
+        if (inFlight.size >= 2) {
+          await Promise.race(inFlight);
+          if (!animState || animState.generation !== gen) break;
+        }
+        liveSceneDirty = false;
+        lastSentMs = frameNow;
+        const rgb = captureProjectorRgb();
+        const p = transmitSingleFrame(rgb).then(() => {
+          fpsWindowFrames++;
+          const dtWin = (performance.now() - fpsWindowStart) / 1000.0;
+          if (dtWin >= 0.7) {
+            const curFps = fpsWindowFrames / dtWin;
+            byId("animInfo").textContent = isDynamic
+              ? `Live Pi · ${curFps.toFixed(1)} i/s`
+              : `Live Pi · prêt (glissez la Lune ou choisissez une anim)`;
+            fpsWindowStart = performance.now();
+            fpsWindowFrames = 0;
+          }
+        });
+        const tracked = p.finally(() => inFlight.delete(tracked));
+        inFlight.add(tracked);
+        if (!isDynamic) {
+          byId("animInfo").textContent = "Live Pi · Lune interactive active";
+          await new Promise(r => window.setTimeout(r, 30));
+        } else {
+          await new Promise(r => requestAnimationFrame(r));
+        }
+      }
+      await Promise.allSettled(inFlight);
+    } catch (err) {
+      status("Diffusion interrompue : " + err.message);
+    } finally {
+      if (animState && animState.generation === gen) {
+        await stopAnimation();
+      }
+    }
+    return;
+  }
+
+  const totalFrames = (preset === "none" && !byId("animRotate").checked)
+    ? 1
+    : Math.max(2, Math.round(duration * fps));
+  animState = { mode: "ram", preset, duration, fps, loop, sequenceId: null, generation: gen };
+  updateAnimButtons();
+  byId("animInfo").className = "info warn";
+  byId("animInfo").textContent = `Préparation ${totalFrames} images…`;
+  status(`Pré-rendu de ${totalFrames} images Lune (${duration} s à ${fps} i/s)…`);
+
+  try {
+    const created = await api("/api/projector/sequence", "POST", {
+      frames: totalFrames, fps, loop
+    });
+    const seqId = created.sequence_id;
+    if (!animState || animState.generation !== gen) {
+      await fetch(`/api/projector/sequence/${seqId}`, { method: "DELETE" }).catch(() => {});
+      return;
+    }
+    animState.sequenceId = seqId;
+
+    for (let i = 0; i < totalFrames; i++) {
+      if (!animState || animState.generation !== gen) return;
+      const u = i / totalFrames;
+      applyAnimationProgress(preset, u);
+      const rgb = captureProjectorRgb();
+      const compressed = await compressDeflate(rgb);
+      const headers = { "Content-Type": "application/octet-stream" };
+      let body = rgb;
+      if (compressed) {
+        headers["X-Frame-Encoding"] = "deflate";
+        body = compressed;
+      }
+      const resp = await fetch(`/api/projector/sequence/${seqId}/frame/${i}`, {
+        method: "POST", headers, body
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error || resp.statusText);
+      }
+      if (i % 5 === 0 || i === totalFrames - 1) {
+        const pct = Math.round(((i + 1) / totalFrames) * 100);
+        byId("animInfo").textContent = `Envoi RAM Pi : ${pct}% (${i + 1}/${totalFrames})`;
+      }
+    }
+
+    if (!animState || animState.generation !== gen) return;
+    await api(`/api/projector/sequence/${seqId}/play`, "POST");
+    byId("animInfo").className = "info ok";
+    byId("animInfo").textContent = loop
+      ? `Lecture RAM Pi en boucle · ${fps} i/s`
+      : `Lecture RAM Pi · ${fps} i/s`;
+    status(`Animation Lune en cours sur l'EVM2000 (${totalFrames} images à ${fps} i/s${loop ? ", boucle" : ""}).`);
+
+    const playStart = performance.now();
+    while (animState && animState.generation === gen) {
+      const elapsed = (performance.now() - playStart) / 1000.0;
+      const u = loop ? ((elapsed % duration) / duration) : Math.min(elapsed / duration, 1.0);
+      applyAnimationProgress(preset, u);
+      const st = await api(`/api/projector/sequence/${seqId}`);
+      if (!st.playing) {
+        if (st.error) status("Erreur lecture Pi : " + st.error);
+        break;
+      }
+      byId("animInfo").textContent = loop
+        ? `Boucle RAM Pi · ${st.played} images affichées (${fps} i/s)`
+        : `RAM Pi · ${st.played}/${st.frames} (${fps} i/s)`;
+      await new Promise(r => setTimeout(r, 350));
+    }
+  } catch (err) {
+    status("Lecture RAM Pi échouée : " + err.message);
+  } finally {
+    if (animState && animState.generation === gen) {
+      await stopAnimation();
+    }
+  }
+}
+
+// --- Render Loop ----------------------------------------------------------
+function animate() {
+  requestAnimationFrame(animate);
+  orbitControls.update();
+
+  if (animState && animState.mode === "preview") {
+    stepLiveAnimation(animState, performance.now());
+  }
+
+  const w = host.clientWidth;
+  const h = host.clientHeight;
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, w, h);
+  renderer.setClearColor(projectorMode ? 0x000000 : 0x080b10, 1);
+  renderer.clear(true, true, true);
+
+  if (projectorMode) {
+    renderProjectorPane(0, 0, w, h);
+    return;
+  }
+
+  const lw = Math.floor(w / 3);
+  const mw = Math.floor(w / 3);
+  const rw = w - lw - mw;
+  const rx = lw + mw;
+
+  renderer.setScissorTest(true);
+  renderer.setViewport(0, 0, lw, h);
+  renderer.setScissor(0, 0, lw, h);
+  renderer.render(scene, orbitCamera);
+
+  renderModelPane(lw, 0, mw, h);
+  renderProjectorPane(rx, 0, rw, h);
+  renderer.setScissorTest(false);
+}
+
+// --- Interactive Moon Globe Rotation on Center Pane -----------------------
+function bindMoonGlobeDrag() {
+  const hitArea = byId("modelHitArea");
+  let dragging = false;
+  let pointerId = null;
+  let lastX = 0;
+  let lastY = 0;
+  let rollMode = false;
+  const qYaw = new THREE.Quaternion();
+  const qPitch = new THREE.Quaternion();
+  const qRoll = new THREE.Quaternion();
+
+  hitArea.addEventListener("contextmenu", ev => ev.preventDefault());
+  hitArea.addEventListener("pointerdown", ev => {
+    if (ev.button !== 0 && ev.button !== 2) return;
+    foldLiveSpinIntoBase();
+    dragging = true;
+    pointerId = ev.pointerId;
+    lastX = ev.clientX;
+    lastY = ev.clientY;
+    rollMode = (ev.button === 2) || ev.shiftKey;
+    hitArea.setPointerCapture(pointerId);
+  });
+  hitArea.addEventListener("pointermove", ev => {
+    if (!dragging || ev.pointerId !== pointerId) return;
+    const dx = ev.clientX - lastX;
+    const dy = ev.clientY - lastY;
+    lastX = ev.clientX;
+    lastY = ev.clientY;
+    const speed = 0.0065;
+    if (rollMode || ev.shiftKey) {
+      qRoll.setFromAxisAngle(SCREEN_VIEW, -dx * speed);
+      moonBaseQuat.premultiply(qRoll);
+    } else {
+      if (dx !== 0) {
+        qYaw.setFromAxisAngle(SCREEN_UP, dx * speed);
+        moonBaseQuat.premultiply(qYaw);
+      }
+      if (dy !== 0) {
+        qPitch.setFromAxisAngle(SCREEN_RIGHT, dy * speed);
+        moonBaseQuat.premultiply(qPitch);
+      }
+    }
+    moonBaseQuat.normalize();
+    syncOrientationSlidersFromQuat();
+    updateSphereTransform();
+    triggerLiveSend();
+  });
+  function endDrag(ev) {
+    if (!dragging || (pointerId !== null && ev.pointerId !== pointerId)) return;
+    dragging = false;
+    try { hitArea.releasePointerCapture(pointerId); } catch {}
+    pointerId = null;
+  }
+  hitArea.addEventListener("pointerup", endDrag);
+  hitArea.addEventListener("pointercancel", endDrag);
+  hitArea.addEventListener("wheel", ev => {
+    ev.preventDefault();
+    const factor = ev.deltaY > 0 ? 1.08 : 0.92;
+    modelZoomScale = Math.max(1.6, Math.min(8.0, modelZoomScale * factor));
+    updateModelCamera();
+  }, { passive: false });
+  hitArea.addEventListener("dblclick", () => {
+    liveSpinDeg = 0.0;
+    moonBaseQuat.identity();
+    syncOrientationSlidersFromQuat();
+    updateSphereTransform();
+    triggerLiveSend();
+    status("Orientation de la Lune réinitialisée.");
+  });
+}
+
+// --- Hardware TI EVM2000 Controls (LED, Focus Chart, Clear, Connect) ------
+async function connectPi() {
+  const url = byId("piUrlInput").value.trim();
+  if (!url) return;
+  try {
+    await api("/api/config/pi", "POST", { pi_url: url });
+    const health = await api("/api/pi/health");
+    if (health.projector && typeof health.projector.led_percent === "number") {
+      const pct = Math.max(15, Math.min(90, Math.round(health.projector.led_percent / 5) * 5));
+      byId("ledPower").value = String(pct);
+      byId("ledPowerVal").textContent = `${Math.round(health.projector.led_percent)}%`;
+    }
+    status(`Connecté au Pi EVM2000 (${url}) — ${health.projector.width}×${health.projector.height}.`);
+  } catch (err) {
+    status("Pi injoignable : " + err.message);
+  }
+}
+
+async function applyLedPower() {
+  const pct = Number(byId("ledPower").value) || 80;
+  byId("ledPowerVal").textContent = `${pct}%`;
+  const btn = byId("applyLedBtn");
+  btn.disabled = true;
+  try {
+    const res = await api("/api/projector/led", "POST", { percent: pct });
+    byId("ledPowerVal").textContent = `${Math.round(res.percent)}%`;
+    status(`Puissance LED EVM2000 réglée à ${res.percent}% (PWM ${res.pwm}).`);
+  } catch (err) {
+    status("Réglage LED impossible : " + err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function showFocusChart() {
+  try {
+    await stopAnimation();
+    await api("/api/projector/focus", "POST");
+    status("Mire de mise au point 640×360 affichée sur l'EVM2000.");
+  } catch (err) {
+    status("Mire de focus impossible : " + err.message);
+  }
+}
+
+async function clearProjector() {
+  try {
+    await stopAnimation();
+    await api("/api/projector/clear", "POST");
+    status("Projecteur EVM2000 mis au noir.");
+  } catch (err) {
+    status("Effacement impossible : " + err.message);
+  }
+}
+
+// --- Event Wiring ---------------------------------------------------------
+function bindPairedRangeAndNumber(rangeId, numId, onChange) {
+  const rangeEl = byId(rangeId);
+  const numEl = byId(numId);
+  rangeEl.addEventListener("input", () => {
+    numEl.value = rangeEl.value;
+    onChange();
+  });
+  numEl.addEventListener("input", () => {
+    const v = Number(numEl.value);
+    if (Number.isFinite(v)) {
+      rangeEl.value = String(Math.max(Number(rangeEl.min), Math.min(Number(rangeEl.max), v)));
+    }
+    onChange();
+  });
+}
+
+function bindVisualInputs() {
+  const onManualGeomChange = () => {
+    updateSphereTransform();
+    applyAppearance();
+    triggerLiveSend();
+  };
+  bindPairedRangeAndNumber("manualRadiusRange", "manualRadius", onManualGeomChange);
+  bindPairedRangeAndNumber("manualDistRange", "manualDist", onManualGeomChange);
+  bindPairedRangeAndNumber("manualXRange", "manualX", onManualGeomChange);
+  bindPairedRangeAndNumber("manualYRange", "manualY", onManualGeomChange);
+  bindPairedRangeAndNumber("throwRatioRange", "throwRatio", onManualGeomChange);
+  bindPairedRangeAndNumber("vOffsetRange", "vOffsetPct", onManualGeomChange);
+
+  // Snap left pane behind the projector when user expands Manual Alignment.
+  byId("manualSection").addEventListener("toggle", () => {
+    if (byId("manualSection").open) {
+      updateSphereTransform();
+      frameBehindProjector();
+    }
+  });
+  byId("behindProjBtn").addEventListener("click", frameBehindProjector);
+  byId("resetManualBtn").addEventListener("click", () => {
+    setPairedValue("manualRadius", "manualRadiusRange", 88.9);
+    setPairedValue("manualDist", "manualDistRange", 420);
+    setPairedValue("manualX", "manualXRange", 0);
+    setPairedValue("manualY", "manualYRange", 0);
+    setPairedValue("throwRatio", "throwRatioRange", projectorConfig.throw_ratio || 1.6);
+    setPairedValue("vOffsetPct", "vOffsetRange", projectorConfig.vertical_offset_pct ?? 100);
+    updateSphereTransform();
+    frameBehindProjector();
+    triggerLiveSend();
+    status("Alignement manuel réinitialisé (sphère centrée devant l'EVM2000).");
+  });
+
+  // Sync live-send checkboxes between primary bar and manual section.
+  byId("liveSend").addEventListener("change", () => {
+    byId("manualLiveSend").checked = byId("liveSend").checked;
+    if (byId("liveSend").checked) triggerLiveSend();
+  });
+  byId("manualLiveSend").addEventListener("change", () => {
+    byId("liveSend").checked = byId("manualLiveSend").checked;
+    if (byId("liveSend").checked) triggerLiveSend();
+  });
+  byId("alignMireToggle").addEventListener("change", () => {
+    applyAppearance();
+    triggerLiveSend();
+  });
+
+  const orientIds = ["moonYaw", "moonPitch", "moonRoll"];
+  for (const id of orientIds) {
+    byId(id).addEventListener("input", () => {
+      liveSpinDeg = 0.0;
+      syncQuatFromOrientationSliders();
+      updateSphereTransform();
+      applyAppearance();
+      triggerLiveSend();
+    });
+  }
+  byId("resetOrientBtn").addEventListener("click", () => {
+    liveSpinDeg = 0.0;
+    moonBaseQuat.identity();
+    syncOrientationSlidersFromQuat();
+    updateSphereTransform();
+    triggerLiveSend();
+  });
+  byId("piConnectBtn").addEventListener("click", connectPi);
+  byId("piUrlInput").addEventListener("keydown", ev => {
+    if (ev.key === "Enter") connectPi();
+  });
+  byId("ledPower").addEventListener("input", () => {
+    byId("ledPowerVal").textContent = `${byId("ledPower").value}%`;
+  });
+  byId("ledPower").addEventListener("change", applyLedPower);
+  byId("applyLedBtn").addEventListener("click", applyLedPower);
+  byId("focusChartBtn").addEventListener("click", showFocusChart);
+  byId("clearProjBtn").addEventListener("click", clearProjector);
+  bindMoonGlobeDrag();
+
+  const lookIds = ["visualMode", "sunAz", "sunEl", "normalStrength",
+                   "ambientLevel", "contrastLevel", "gainLevel", "limbBoost", "rimFeather"];
+  for (const id of lookIds) {
+    byId(id).addEventListener("input", () => {
+      updateSunLight();
+      applyAppearance();
+      triggerLiveSend();
+    });
+  }
+  byId("saveAlignBtn").addEventListener("click", saveAlignment);
+  byId("sendFrameBtn").addEventListener("click", sendCurrentFrame);
+  byId("fitBtn").addEventListener("click", frameViews);
+  byId("previewAnimBtn").addEventListener("click", startPcPreview);
+  byId("playPiAnimBtn").addEventListener("click", startPiAnimation);
+  byId("stopAnimBtn").addEventListener("click", stopAnimation);
+
+  const PRESET_DEFAULT_DURATION = {
+    none: 20, rover: 18, blackhole: 22, ufo: 18, meteors: 16,
+    apollo: 20, phases: 20, spin: 28, eclipse: 16, showcase: 32
+  };
+  function updateAnimBudget() {
+    const dur = Math.max(2, Number(byId("animDuration").value) || 24);
+    const fps = Math.max(5, Math.min(60, Number(byId("animFps").value) || 20));
+    const frames = Math.round(dur * fps);
+    const cal = getActiveProjectionModel();
+    const mb = Math.round((frames * cal.width * cal.height * 3) / (1024 * 1024));
+    const rotOn = byId("animRotate").checked;
+    const rotSpd = Number(byId("animRotSpeed").value) || 0;
+    const rotTxt = rotOn ? ` · ${Math.round(rotSpd * dur)}°` : "";
+    const el = byId("animBudget");
+    el.textContent = `${frames} images · ~${mb} Mo${rotTxt}`;
+    el.className = mb > 980 ? "info warn" : "info";
+  }
+  async function hotSwitchIfRamRunning() {
+    if (animState && animState.mode === "ram") {
+      await stopAnimation();
+      await startPiAnimation();
+    }
+  }
+  byId("animPreset").addEventListener("change", () => {
+    const suggested = PRESET_DEFAULT_DURATION[byId("animPreset").value];
+    if (suggested) byId("animDuration").value = String(suggested);
+    updateAnimBudget();
+    markLiveDirty();
+    hotSwitchIfRamRunning();
+  });
+  byId("animDuration").addEventListener("input", () => { updateAnimBudget(); markLiveDirty(); });
+  byId("animFps").addEventListener("input", updateAnimBudget);
+  byId("animRotate").addEventListener("change", () => {
+    if (!byId("animRotate").checked) foldLiveSpinIntoBase();
+    updateAnimBudget();
+    markLiveDirty();
+    hotSwitchIfRamRunning();
+  });
+  byId("animRotSpeed").addEventListener("input", () => { updateAnimBudget(); markLiveDirty(); });
+  byId("localPlayback").addEventListener("change", async () => {
+    if (animState && (animState.mode === "stream" || animState.mode === "ram")) {
+      await stopAnimation();
+      await startPiAnimation();
+    }
+  });
+  byId("syncOneTurnBtn").addEventListener("click", () => {
+    const dur = Math.max(2, Number(byId("animDuration").value) || 24);
+    const sign = (Number(byId("animRotSpeed").value) || 15) < 0 ? -1 : 1;
+    byId("animRotate").checked = true;
+    byId("animRotSpeed").value = (sign * (360 / dur)).toFixed(1);
+    updateAnimBudget();
+  });
+  updateAnimBudget();
+
+  byId("projectorBtn").addEventListener("click", () => {
+    projectorMode = !projectorMode;
+    document.body.classList.toggle("projector-mode", projectorMode);
+    if (projectorMode && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+    resize();
+  });
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape" && projectorMode) {
+      projectorMode = false;
+      document.body.classList.remove("projector-mode");
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      resize();
+    }
+  });
+  byId("helpToggle").addEventListener("click", () => {
+    const open = !byId("help").classList.contains("open");
+    byId("help").classList.toggle("open", open);
+    byId("helpToggle").setAttribute("aria-expanded", String(open));
+  });
+}
+
+async function initialize() {
+  try {
+    const cfg = await api("/api/config").catch(() => null);
+    if (cfg) {
+      if (cfg.pi_url) byId("piUrlInput").value = cfg.pi_url;
+      if (cfg.projector) {
+        projectorConfig = cfg.projector;
+        setPairedValue("throwRatio", "throwRatioRange", projectorConfig.throw_ratio || 1.6);
+        setPairedValue("vOffsetPct", "vOffsetRange", projectorConfig.vertical_offset_pct ?? 100);
+      }
+    }
+    const ledResp = await api("/api/projector/led").catch(() => null);
+    if (ledResp && typeof ledResp.percent === "number") {
+      const pct = Math.max(15, Math.min(90, Math.round(ledResp.percent / 5) * 5));
+      byId("ledPower").value = String(pct);
+      byId("ledPowerVal").textContent = `${Math.round(ledResp.percent)}%`;
+    }
+
+    await loadMoonAssets();
+    const restored = await restoreSavedAlignment();
+    updateSphereTransform();
+    applyAppearance();
+    frameViews();
+    updateAnimButtons();
+
+    if (restored) {
+      status("Lune 3D et réglages précédents restaurés. Prêt à projeter sur l'EVM2000 !");
+    } else {
+      status("Lune 3D NASA prête. Ouvrez « Alignement manuel » pour caler la sphère en direct.");
+    }
+  } catch (err) {
+    status("Initialisation incomplète : " + err.message);
+  }
+}
+
+bindVisualInputs();
+resize();
+animate();
+initialize();
+</script>
+</body>
+</html>

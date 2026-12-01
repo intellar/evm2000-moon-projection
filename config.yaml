@@ -1,0 +1,19 @@
+# EVM2000 Moon Projection — default settings
+
+projector:
+  width: 640                 # TI DLPDLCR2000EVM native nHD width
+  height: 360                # TI DLPDLCR2000EVM native nHD height
+  framebuffer: /dev/fb0
+  i2c_bus: 1                 # bit-banged I2C on GPIO 23/24
+  i2c_address: 27            # 0x1b (7-bit DLPC2607 address)
+  led_pwm: 205               # ~80% LED power (inverted 10-bit PWM: 1024*(1-pct/100))
+  # Virtual optical model for manual alignment:
+  throw_ratio: 1.6           # TI DLPDLCR2000EVM nominal throw ratio
+  vertical_offset_pct: 100.0 # EVM2000 upward optical offset (% of half-height)
+
+pi:
+  url: http://raspberrypi.local:8080
+
+paths:
+  moon_assets: assets/moon
+  data: data
