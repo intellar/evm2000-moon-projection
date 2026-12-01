@@ -4,6 +4,18 @@ Interactive 3D Moon projection renderer built for a **Raspberry Pi + TI DLPDLCR2
 
 Project a real-time NASA LRO/LOLA 3D Moon (with dynamic sunlight, relief normal mapping, eclipse, topography, and 9 animated scenes) onto any physical white sphere — **no camera or calibration required**.
 
+<p align="center">
+  <a href="https://youtube.com/shorts/vpU2nXBhBhI">
+    <img src="docs/screenshot.png" alt="3D Moon Projection Mapping with Raspberry Pi and TI DLPDLCR2000EVM" width="360" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://youtube.com/shorts/vpU2nXBhBhI"><strong>▶ Watch Demo Video (YouTube Shorts)</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://intellar.square.site/"><strong>🛒 EVM2000 Adapter &amp; Hardware Store (Intellar)</strong></a>
+</p>
+
 ## Features
 
 - **Zero-calibration manual alignment** (collapsed by default for a clean UI):
